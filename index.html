@@ -8551,9 +8551,10 @@ async function getLiveConcurrent(){
   const rows = await res.json();
   const active = rows.filter(r=>r.visible).length;
   const now = Date.now();
-  // anonymous only: how long each session, and whether it's currently foreground -- never a name, id, or location
+  // anonymous only: how long each session, whether it's currently foreground, and the calendar date
+  // the tab was first opened -- never a name, id, or location
   const sessions = rows
-    .map(r=>({ ms: now - new Date(r.first_seen).getTime(), visible: r.visible }))
+    .map(r=>({ ms: now - new Date(r.first_seen).getTime(), visible: r.visible, firstSeen: r.first_seen }))
     .sort((a,b)=>b.ms-a.ms); // longest-checked-in first
   return { active, total: rows.length, sessions };
 }
@@ -8654,7 +8655,7 @@ function maybeShowLiveCheck(){
     </div>
     <div id="lcNote" style="font-size:12px;opacity:.5;">checking...</div>
     <div style="width:100%;max-width:420px;margin-top:8px;">
-      <div style="font-size:12px;opacity:.45;letter-spacing:2px;text-align:center;margin-bottom:10px;">SESSIONS &middot; TIME ON SITE</div>
+      <div style="font-size:12px;opacity:.45;letter-spacing:2px;text-align:center;margin-bottom:10px;">SESSIONS &middot; OPENED (ET) &middot; TIME ON SITE</div>
       <div id="lcSessions" style="display:flex;flex-direction:column;gap:6px;"></div>
     </div>
     <div style="width:100%;max-width:420px;margin-top:18px;border-top:1px solid rgba(242,194,48,.15);padding-top:18px;">
@@ -8682,9 +8683,11 @@ function maybeShowLiveCheck(){
       document.getElementById("lcNote").textContent = "updated " + new Date().toLocaleTimeString();
       const list = document.getElementById("lcSessions");
       if(n && n.sessions){
+        const openedOn = iso => new Date(iso).toLocaleDateString('en-US', {timeZone:'America/New_York', month:'short', day:'numeric'});
         list.innerHTML = n.sessions.map((s,i)=>
           `<div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(242,194,48,.06);border:1px solid rgba(242,194,48,.15);border-radius:8px;font-size:13px;">
             <span style="opacity:.5;">#${i+1}</span>
+            <span style="opacity:.5;" title="tab opened (ET)">${openedOn(s.firstSeen)}</span>
             <span>${humanDuration(s.ms)}</span>
             <span style="opacity:${s.visible?1:.35};">${s.visible?"active":"backgrounded"}</span>
           </div>`
