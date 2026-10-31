@@ -8631,7 +8631,7 @@ async function getModeBreakdown(mode){
   // rows is already ordered most-recent-first (supaFetchPaged orders by created_at.desc), so the
   // first 25 are free -- no second fetch needed for a recent-entries list.
   const recent = rows.slice(0,25).map(d=>({
-    name: d.name||"Anonymous Coach", date: d.date||"", avgOvr: d.avgOvr||0,
+    name: d.name||"Anonymous Coach", date: d.date||"", createdAt: d._createdAt||null, avgOvr: d.avgOvr||0,
     wins: d.wins||0, losses: d.losses||0, score: d.score||0,
     undefeated: !!(d.undefeated || d.losses===0), champion: !!d.champion
   }));
@@ -8680,7 +8680,7 @@ function maybeShowLiveCheck(){
       </div>
       <div id="lcBands" style="display:flex;flex-direction:column;gap:4px;font-size:13px;"></div>
       <div id="lcGameNote" style="font-size:11px;opacity:.4;text-align:center;margin-top:8px;"></div>
-      <div style="font-size:12px;opacity:.45;letter-spacing:2px;text-align:center;margin:16px 0 10px;">MOST RECENT ENTRIES</div>
+      <div style="font-size:12px;opacity:.45;letter-spacing:2px;text-align:center;margin:16px 0 10px;">MOST RECENT ENTRIES (ET)</div>
       <div id="lcRecent" style="display:flex;flex-direction:column;gap:4px;font-size:12px;"></div>
     </div>`;
   document.body.appendChild(box);
@@ -8743,11 +8743,16 @@ function maybeShowLiveCheck(){
         g.bands.map(b=> bandRow(b.label, b.n, b.perfect, b.score100, false)).join("")
         + bandRow("TOTAL", g.total, g.perfect, g.score100, true);
       const badge = e => (e.champion?'🏆 ':'') + (e.score>=100?'⭐ ':'') + (!e.champion && e.undefeated?'🔥 ':'');
+      // real server insert time (ET), not the player-chosen date-only string -- falls back to that
+      // string for any row saved before _createdAt started riding along
+      const submittedAt = e => e.createdAt
+        ? new Date(e.createdAt).toLocaleString('en-US', {timeZone:'America/New_York', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})
+        : escHtml(e.date);
       document.getElementById("lcRecent").innerHTML = (g.recent||[]).map(e=>
         `<div style="padding:6px 10px;background:rgba(242,194,48,.04);border:1px solid rgba(242,194,48,.12);border-radius:6px;">
            <div style="display:flex;justify-content:space-between;gap:8px;">
              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${badge(e)}${escHtml(e.name)}</span>
-             <span class="mono" style="opacity:.5;flex-shrink:0;">${escHtml(e.date)}</span>
+             <span class="mono" style="opacity:.5;flex-shrink:0;">${submittedAt(e)}</span>
            </div>
            <div class="mono" style="opacity:.6;margin-top:2px;">${e.avgOvr} OVR · ${e.wins}-${e.losses} · score ${e.score}</div>
          </div>`
@@ -8817,7 +8822,12 @@ async function supaSave(entry){
    Ranking/sorting itself is untouched -- still plain JS over the full collected array, same as before. */
 async function supaFetchPaged(modeFilter, want){
   const PAGE = 1000, WANT = want || 5000;
-  const base = SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/leaderboard?select=data"
+  // select=data,created_at -- created_at is the server's own insert timestamp, attached to each
+  // returned object as _createdAt (never part of sanitizeEntry's own shape, so no collision risk)
+  // purely additive: every existing caller still gets back the same data fields, just with one
+  // extra property riding along for whoever wants a real submission time instead of the player-
+  // chosen date-only string.
+  const base = SUPABASE_URL.replace(/\/$/,"") + "/rest/v1/leaderboard?select=data,created_at"
     + (modeFilter ? "&mode=eq."+encodeURIComponent(modeFilter) : "")
     + "&order=created_at.desc";
   let all = [], offset = 0;
@@ -8830,7 +8840,7 @@ async function supaFetchPaged(modeFilter, want){
     const rows = await res.json();
     trace.push([rows.length, res.status, cr]);
     if(!rows.length) break;
-    all = all.concat(rows.map(r=>r.data).filter(Boolean));
+    all = all.concat(rows.map(r=> r.data ? {...r.data, _createdAt:r.created_at} : null).filter(Boolean));
     offset += rows.length;
     // Prefer the real total from Content-Range when the browser exposes it; fall back to the
     // "got fewer than we asked for" signal, which works as long as PAGE matches the server's own cap.
