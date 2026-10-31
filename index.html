@@ -8628,8 +8628,15 @@ async function getModeBreakdown(mode){
     if((d.score||0)>=100){ b.score100++; totalScore100++; }
   }
   const bands = OVR_BANDS.map(([,,label])=>({ label, n:buckets[label].n, perfect:buckets[label].perfect, score100:buckets[label].score100 }));
+  // rows is already ordered most-recent-first (supaFetchPaged orders by created_at.desc), so the
+  // first 25 are free -- no second fetch needed for a recent-entries list.
+  const recent = rows.slice(0,25).map(d=>({
+    name: d.name||"Anonymous Coach", date: d.date||"", avgOvr: d.avgOvr||0,
+    wins: d.wins||0, losses: d.losses||0, score: d.score||0,
+    undefeated: !!(d.undefeated || d.losses===0), champion: !!d.champion
+  }));
   return { mode, total: rows.length, perfect: totalPerfect, score100: totalScore100,
-           avgWins: rows.length ? (totalWins/rows.length) : 0, bands };
+           avgWins: rows.length ? (totalWins/rows.length) : 0, bands, recent };
 }
 /* Hidden private view: open 17-0.football/?livecheck=1 -- not linked from anywhere in the UI. */
 function maybeShowLiveCheck(){
@@ -8673,6 +8680,8 @@ function maybeShowLiveCheck(){
       </div>
       <div id="lcBands" style="display:flex;flex-direction:column;gap:4px;font-size:13px;"></div>
       <div id="lcGameNote" style="font-size:11px;opacity:.4;text-align:center;margin-top:8px;"></div>
+      <div style="font-size:12px;opacity:.45;letter-spacing:2px;text-align:center;margin:16px 0 10px;">MOST RECENT ENTRIES</div>
+      <div id="lcRecent" style="display:flex;flex-direction:column;gap:4px;font-size:12px;"></div>
     </div>`;
   document.body.appendChild(box);
   const refresh = async () => {
@@ -8733,6 +8742,16 @@ function maybeShowLiveCheck(){
       document.getElementById("lcBands").innerHTML =
         g.bands.map(b=> bandRow(b.label, b.n, b.perfect, b.score100, false)).join("")
         + bandRow("TOTAL", g.total, g.perfect, g.score100, true);
+      const badge = e => (e.champion?'🏆 ':'') + (e.score>=100?'⭐ ':'') + (!e.champion && e.undefeated?'🔥 ':'');
+      document.getElementById("lcRecent").innerHTML = (g.recent||[]).map(e=>
+        `<div style="padding:6px 10px;background:rgba(242,194,48,.04);border:1px solid rgba(242,194,48,.12);border-radius:6px;">
+           <div style="display:flex;justify-content:space-between;gap:8px;">
+             <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${badge(e)}${escHtml(e.name)}</span>
+             <span class="mono" style="opacity:.5;flex-shrink:0;">${escHtml(e.date)}</span>
+           </div>
+           <div class="mono" style="opacity:.6;margin-top:2px;">${e.avgOvr} OVR · ${e.wins}-${e.losses} · score ${e.score}</div>
+         </div>`
+      ).join("") || `<div style="text-align:center;opacity:.4;">no entries</div>`;
       document.getElementById("lcGameNote").textContent = lcMode + " data updated " + new Date().toLocaleTimeString();
     }catch(e){
       document.getElementById("lcGameNote").textContent = "mode breakdown error: " + (e.message||e);
@@ -8752,6 +8771,14 @@ function maybeShowLiveCheck(){
   setInterval(refreshModeBreakdown, 60000);
   return true;
 }
+/* Leaderboard rows are written with just the public anon key -- sanitizeEntry() below only ever
+   truncates the free-text fields (name/honors/era/roundReached/roster), it never HTML-escapes them,
+   so anyone who POSTs straight to the Supabase REST endpoint (the anon key is sitting right there in
+   this file's source) can plant a name like `<img src=x onerror=...>` and have it execute in every
+   browser that renders a leaderboard row or roster card. Escape at render time, every place one of
+   these fields reaches innerHTML. */
+const HTML_ESC = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+function escHtml(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>HTML_ESC[c]); }
 function sanitizeEntry(e){
   const ci=(n,lo,hi)=>{ n=parseInt(n,10); if(isNaN(n)) n=lo; return Math.max(lo,Math.min(hi,n)); };
   const modes=["classic","bk","blackout","salary","franchise","gauntlet","rebuild","attrition","wildcard","scrapheap","eralock","ringless","immortals","daily","challenge"];
@@ -11599,7 +11626,7 @@ function challengeResultsHtml(){
     const verdict = won ? "You won \ud83c\udfc6" : "You lost";
     return `<div class="card" style="background:var(--card2,#141922);margin-bottom:8px;">
       <div style="font-weight:700;color:${color};">${verdict}</div>
-      <p class="small" style="margin-top:2px;opacity:.8;">${r.oppName||"A friend"} drafted a ${r.recipientOvr} OVR roster and went ${r.recipientWins}-${r.recipientLosses}.</p>
+      <p class="small" style="margin-top:2px;opacity:.8;">${escHtml(r.oppName||"A friend")} drafted a ${Number(r.recipientOvr)||0} OVR roster and went ${Number(r.recipientWins)||0}-${Number(r.recipientLosses)||0}.</p>
     </div>`;
   }).join("") + `</div>`;
 }
@@ -11711,7 +11738,8 @@ function playHeadToHead(){
     if(!oppConf.made) unlockAchievement("m_sweep");
   }
   state.h2h = {
-    oppName: opp.name || "Challenger",
+    oppName: escHtml(opp.name || "Challenger"), // escaped once here -- opp.name comes straight off a
+    // decoded ?vs= challenge link with no validation, and every renderH2H row below trusts this field raw
     myAvg, oppAvg: opp.avg,
     mySeason, oppSeason, myConf, oppConf, sb, outcome, win
   };
@@ -12373,11 +12401,12 @@ function renderLeaderboards(){
   const rows = ranked.slice(lbPage*LB_PER, lbPage*LB_PER+LB_PER).map((e,li)=>{
     const i=lbPage*LB_PER+li;
     const badge = e.champion?'\ud83d\udc51':(e.undefeated?'\ud83c\udfc6':'');
-    const honors = (e.honors&&e.honors.length)?` <span class="mono" style="color:var(--primary); font-size:10px;">${e.honors.join('\u00b7')}</span>`:'';
-    const era = e.era?`<div class="cslot">${e.era}${badge?' \u00b7 '+badge+' '+(e.roundReached||''):''}</div>`:(badge?`<div class="cslot">${badge} ${e.roundReached||''}</div>`:'<div class="cslot">&nbsp;</div>');
+    const honors = (e.honors&&e.honors.length)?` <span class="mono" style="color:var(--primary); font-size:10px;">${e.honors.map(escHtml).join('\u00b7')}</span>`:'';
+    const roundReached = escHtml(e.roundReached||'');
+    const era = e.era?`<div class="cslot">${escHtml(e.era)}${badge?' \u00b7 '+badge+' '+roundReached:''}</div>`:(badge?`<div class="cslot">${badge} ${roundReached}</div>`:'<div class="cslot">&nbsp;</div>');
     return `<tr style="cursor:pointer;" onclick="viewLbRoster(${i})">
       <td>${medal(i)}</td>
-      <td>${e.name}${honors}${era}</td>
+      <td>${escHtml(e.name)}${honors}${era}</td>
       ${isGauntletBoard()
         ? `<td class="mono${hot('rings')}" style="color:var(--primary);font-weight:700;">${e.rings||0}</td>
            <td class="mono${hot('seasons')}">${e.seasons||0}</td>
@@ -12456,18 +12485,18 @@ function closeLbRoster(){ state.lbRosterOpen=null; render(); }
 function LbRosterModal(){
   const e = state.lbRosterOpen; if(!e) return '';
   const roster = Array.isArray(e.roster)? e.roster : [];
-  const badge = e.champion?'\ud83d\udc51 Champion':(e.undefeated?'\ud83c\udfc6 Undefeated':(e.roundReached||''));
+  const badge = e.champion?'\ud83d\udc51 Champion':(e.undefeated?'\ud83c\udfc6 Undefeated':escHtml(e.roundReached||''));
   const tw=(e.totalWins!=null?e.totalWins:e.wins), tl=(e.totalLosses!=null?e.totalLosses:e.losses);
   const ov = Array.isArray(e.rosterOvr)? e.rosterOvr : [];
   const cards = roster.length ? roster.map((str,idx)=>{
     const o = ov[idx]!=null ? `<div class="covr">${ov[idx]}</div>` : '';
     const m = String(str).match(/^([^:]+):\s*(.+?)\s*\(([^,]+),\s*([^)]+)\)\s*$/);
-    if(m){ return `<div class="candCard"><div style="flex:1;"><div class="cname">${m[2]}</div><div class="cslot">${m[1]} \u00b7 ${m[3].split(' ').slice(-1)[0]} ${m[4]}</div></div>${o}</div>`; }
-    return `<div class="candCard"><div class="cname">${str}</div>${o}</div>`;
+    if(m){ return `<div class="candCard"><div style="flex:1;"><div class="cname">${escHtml(m[2])}</div><div class="cslot">${escHtml(m[1])} \u00b7 ${escHtml(m[3].split(' ').slice(-1)[0])} ${escHtml(m[4])}</div></div>${o}</div>`; }
+    return `<div class="candCard"><div class="cname">${escHtml(str)}</div>${o}</div>`;
   }).join('') : '<p class="small">This run was saved before rosters were recorded.</p>';
   return `<div class="modalBg" onclick="closeLbRoster()"><div class="modalBox" onclick="event.stopPropagation()">
-    <h2 style="margin-bottom:2px;">${e.name}</h2>
-    <p class="small" style="margin-bottom:6px;">${e.era||''} \u00b7 ${MODE_LABEL[e.mode||'classic']} \u00b7 Score <b>${e.score!=null?e.score:'\u2014'}</b> \u00b7 ${e.avgOvr} OVR \u00b7 ${e.wins!=null?e.wins:tw}-${e.losses!=null?e.losses:tl}${badge?' \u00b7 '+badge:''}</p>
+    <h2 style="margin-bottom:2px;">${escHtml(e.name)}</h2>
+    <p class="small" style="margin-bottom:6px;">${escHtml(e.era||'')} \u00b7 ${MODE_LABEL[e.mode||'classic']} \u00b7 Score <b>${e.score!=null?e.score:'\u2014'}</b> \u00b7 ${e.avgOvr} OVR \u00b7 ${e.wins!=null?e.wins:tw}-${e.losses!=null?e.losses:tl}${badge?' \u00b7 '+badge:''}</p>
     <div class="candGrid">${cards}</div>
     <button class="btn" style="margin-top:12px;" onclick="closeLbRoster()">Close</button>
   </div></div>`;
@@ -12609,7 +12638,7 @@ function HowToModal(){
 }
 function LeaderboardModal(){
   if(!leaderboardOpen) return '';
-  const rows = (state.leaderboardCache||[]).map(e=>`<tr><td>${e.name}${(e.honors&&e.honors.length)?' <span class="mono" style="color:var(--primary); font-size:11px;">'+e.honors.join('·')+'</span>':''}</td><td class="mono">${e.wins}-${e.losses}</td><td>${e.champion?'👑':(e.undefeated?'🏆':'')}</td><td class="small">${e.roundReached||''}</td><td class="mono">${e.avgOvr}</td></tr>`).join('') || '<tr><td colspan="5" class="small">No entries yet — be the first!</td></tr>';
+  const rows = (state.leaderboardCache||[]).map(e=>`<tr><td>${escHtml(e.name)}${(e.honors&&e.honors.length)?' <span class="mono" style="color:var(--primary); font-size:11px;">'+e.honors.map(escHtml).join('·')+'</span>':''}</td><td class="mono">${e.wins}-${e.losses}</td><td>${e.champion?'👑':(e.undefeated?'🏆':'')}</td><td class="small">${escHtml(e.roundReached||'')}</td><td class="mono">${e.avgOvr}</td></tr>`).join('') || '<tr><td colspan="5" class="small">No entries yet — be the first!</td></tr>';
   return `<div class="modalBg" onclick="closeModals(event)"><div class="modalBox">
     <h2 style="margin-bottom:10px;">Leaderboard</h2>
     <table><thead><tr><th>Coach</th><th>Record</th><th>Title</th><th>Playoffs</th><th>Avg OVR</th></tr></thead><tbody>${rows}</tbody></table>
@@ -13024,8 +13053,8 @@ function IncomingModal(){
     return `<div class="modalBg"><div class="modalBox" style="text-align:center;">
       <div style="font-size:34px;">\u2694\ufe0f</div>
       <h2 style="margin-bottom:6px;">The Dynasty Race</h2>
-      <p style="font-weight:700; font-size:18px; margin-bottom:2px;">${ch.name}</p>
-      <p class="cslot" style="margin-bottom:8px;">${ch.era} \u00b7 drafted at <b>${ch.avg} OVR</b></p>
+      <p style="font-weight:700; font-size:18px; margin-bottom:2px;">${escHtml(ch.name)}</p>
+      <p class="cslot" style="margin-bottom:8px;">${escHtml(ch.era)} \u00b7 drafted at <b>${Number(ch.avg)||0} OVR</b></p>
       <div style="font-size:24px;margin:8px 0;">${rings}</div>
       <p style="font-weight:700;margin-bottom:2px;">${g.rings} ${g.rings===1?'ring':'rings'} in ${g.seasons} ${g.seasons===1?'season':'seasons'}</p>
       <p class="small" style="margin:12px 0 16px;">Their dynasty is finished. Now run your own gauntlet \u2014 same rules, same decline. <b>Most rings wins</b>; if you tie, whoever survived longer takes it.</p>
@@ -13036,8 +13065,8 @@ function IncomingModal(){
   return `<div class="modalBg"><div class="modalBox" style="text-align:center;">
     <div style="font-size:34px;">\u2694\ufe0f</div>
     <h2 style="margin-bottom:6px;">You've Been Challenged</h2>
-    <p style="font-weight:700; font-size:18px; margin-bottom:2px;">${ch.name}</p>
-    <p class="cslot" style="margin-bottom:10px;">${MODE_LABEL[ch.mode]||ch.mode} \u00b7 ${ch.era} \u00b7 <b>${ch.avg} OVR</b></p>
+    <p style="font-weight:700; font-size:18px; margin-bottom:2px;">${escHtml(ch.name)}</p>
+    <p class="cslot" style="margin-bottom:10px;">${escHtml(MODE_LABEL[ch.mode]||ch.mode)} \u00b7 ${escHtml(ch.era)} \u00b7 <b>${Number(ch.avg)||0} OVR</b></p>
     <p class="small" style="margin-bottom:16px;">Draft your own 16 and play a full season. You only meet if you both reach the Super Bowl.</p>
     <button class="btn" onclick="acceptChallenge()">Accept Challenge</button>
     <button class="btn secondary" style="margin-top:8px;" onclick="declineChallenge()">Not now</button>
@@ -13296,7 +13325,7 @@ function renderGOver(){
         : `${mine.rings} ${mine.rings===1?'ring':'rings'} to ${th.rings}. The hardware doesn't lie.`;
     } else if(v==="loss"){
       icon="\ud83d\ude24"; color="#ff6a5f";
-      title=`${opp.name} wins the race`;
+      title=`${escHtml(opp.name)} wins the race`;
       sub = sameRings
         ? `You matched them on rings \u2014 but they survived ${th.seasons} seasons to your ${mine.seasons}.`
         : `${th.rings} ${th.rings===1?'ring':'rings'} to your ${mine.rings}.`;
@@ -13326,7 +13355,7 @@ function renderGOver(){
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
       ${side("You", mine, true)}
-      ${side(opp.name, th, false)}
+      ${side(escHtml(opp.name), th, false)}
     </div>
     <div class="card center">
       <button class="btn" onclick="startNewDraft('gauntlet')">\u2694\ufe0f Run it again</button>
