@@ -80,6 +80,8 @@ canvas{display:block;width:100%;cursor:crosshair}
 .scout{background:var(--card2);border-left:3px solid var(--primary);border-radius:6px;padding:8px 10px;margin-bottom:12px;font-size:16px;line-height:1.35}
 .scout b{color:var(--primary)}
 .scout .oc{display:block;margin-top:5px;color:#ff8a73;font-size:15px}
+.scout .src{display:block;margin-top:7px;color:var(--muted);font-size:13.5px;line-height:1.3}
+.tip .real{display:block;margin-top:7px;padding-top:7px;border-top:1px solid var(--line)}
 .bars{display:grid;gap:4px;margin-top:6px}
 .bar{display:grid;grid-template-columns:118px 1fr 34px;align-items:center;gap:8px;font-size:14.5px}
 .bar .tr{height:8px;background:var(--card3);border-radius:4px;overflow:hidden}
@@ -199,7 +201,7 @@ html,body{overflow-x:hidden}
       <p>Read the formation, make the call, then take over a defender and take the ball away.</p>
     </div>
     <div class="modes">
-      <button class="mode daily" id="dailyCard"><div class="ic">D</div><div><div class="t" id="dailyTitle">DAILY</div><div class="d">Five snaps. The same five for everyone.</div></div><div class="st" id="dailyStat"></div></button>
+      <button class="mode daily" id="dailyCard"><div class="ic">D</div><div><div class="t" id="dailyTitle">DAILY</div><div class="d" id="dailyDesc">Five snaps. The same five for everyone.</div></div><div class="st" id="dailyStat"></div></button>
       <button class="mode drive" id="driveCard"><div class="ic">▲</div><div><div class="t">DRIVE MODE</div><div class="d">Stop drives until you give up a touchdown. Their coordinator learns your calls.</div></div><div class="st" id="driveStat"></div></button>
       <button class="mode prac" id="pracCard"><div class="ic">P</div><div><div class="t">PRACTICE</div><div class="d">Random snaps, no pressure. Learn what beats what.</div></div><div class="st"></div></button>
     </div>
@@ -229,6 +231,7 @@ html,body{overflow-x:hidden}
     <li><b>Watch the QB's eyes.</b> The dotted line shows who he's reading. When the ball goes up, a ring marks where it lands. Get there first.</li>
   </ol>
   <div class="small"><b style="color:var(--chalk)">Scoring per snap:</b> interception 100 · sack 90 · your pass breakup 88 · incompletion 70–75 · stop short of the sticks 60–95 · first down allowed 5–40 · touchdown 0.</div>
+  <div class="small"><b style="color:var(--chalk)">Real data:</b> every offense is a real NFL team. Its tendencies, by personnel, down, distance and field position, come from the 2025 season's play-by-play (nflverse, with FTN charting). Each daily snap is a real situation from that team's season, and the concept you face is the one they ran, matched by the targeted route. "Success" means the play gained expected points.</div>
   <div class="small"><b style="color:var(--chalk)">Keys:</b> 1–5 pick a coverage · Space snap / next · R replay · M sound · Esc close.</div>
   <button class="btn" data-close>GOT IT</button>
 </div></div>

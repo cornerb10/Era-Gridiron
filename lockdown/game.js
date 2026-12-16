@@ -22,6 +22,8 @@ const LB_CFG = {
 };
 
 const TODAY = etDateStr(), DAY = dayNumber(TODAY);
+const DAY_KEY = 'day2:' + TODAY; // day2: snaps come from real 2025 situations
+const shortTeam = t => t && TEAM_NAMES[t] ? TEAM_NAMES[t].split(' ').slice(-1)[0] : '';
 const TUTORIAL_SNAP = { sit: { down: 3, dist: 8, ytg: 58, q: 2, clock: 402, lead: 3 }, formId: 'trips', playId: 'verts', seed: 11143 };
 
 const G = {
@@ -49,8 +51,9 @@ function showHome() {
   stopLoop(); G.mode = null;
   $('home').classList.remove('hidden'); $('game').classList.add('hidden');
   $('dots').innerHTML = ''; $('totalPill').classList.add('hidden');
-  const st = getStats(); const day = store.get('day:' + TODAY, { results: [] });
+  const st = getStats(); const day = store.get(DAY_KEY, { results: [] });
   $('dailyTitle').textContent = 'DAILY #' + DAY;
+  $('dailyDesc').textContent = NFL ? `Today: the 2025 ${TEAM_NAMES[dailyTeam(DAY)]} offense in five of their real situations.` : 'Five snaps. The same five for everyone.';
   const tot = day.results.reduce((a, r) => a + r.score, 0);
   const sk = streaks(st.days).cur;
   $('dailyStat').innerHTML = day.results.length >= 5 ? `<b>${tot}</b>done${sk > 1 ? ' · 🔥' + sk : ''}` : day.results.length ? `<b>${day.results.length}/5</b>in progress` : (sk ? `<b>🔥${sk}</b>streak` : '<b>▶</b>play');
@@ -84,10 +87,11 @@ function renderHeader() {
   else pill.classList.add('hidden');
 }
 function fieldPos(sit) { return sit.ytg > 50 ? 'THEIR ' + (100 - sit.ytg) : sit.ytg === 50 ? 'MIDFIELD' : 'YOUR ' + sit.ytg; }
-function sitHTML(sit) {
+function sitHTML(sit, snap) {
   const dd = sit.dist >= sit.ytg ? `${ord(sit.down)} &amp; GOAL` : `${ord(sit.down)} &amp; ${sit.dist}`;
   let meta;
-  if (G.mode === 'drive') { const st = G.drive.st; meta = `Ball at <b>${fieldPos(sit)}</b><br>Drive ${st.drive} · Held ${st.held} · ${st.pts} pts allowed`; }
+  if (G.mode === 'drive') { const st = G.drive.st; meta = `Ball at <b>${fieldPos(sit)}</b>${st.team ? ' · vs ' + esc(shortTeam(st.team)) : ''}<br>Drive ${st.drive} · Held ${st.held} · ${st.pts} pts allowed`; }
+  else if (snap && snap.real) { const score = sit.lead === 0 ? 'Tied' : sit.lead > 0 ? `You lead by ${sit.lead}` : `You trail by ${-sit.lead}`; meta = `Ball at <b>${fieldPos(sit)}</b> · Q${sit.q} ${clockStr(sit.clock)}<br>${score} · Wk ${snap.real.week} vs ${esc(snap.real.opp)}`; }
   else { const score = sit.lead === 0 ? 'Tied' : sit.lead > 0 ? `You lead by ${sit.lead}` : `You trail by ${-sit.lead}`; meta = `Ball at <b>${fieldPos(sit)}</b><br>Q${sit.q} ${clockStr(sit.clock)} · ${score}`; }
   return `<span class="dd">${dd}</span><span class="meta">${meta}</span>`;
 }
@@ -97,7 +101,7 @@ function setCoach(html) { const c = $('coach'); c.innerHTML = html || ''; c.clas
 /* ============================== snap setup ============================== */
 function scoutHTML(snap) {
   const adapt = G.mode === 'drive' ? { calls: G.drive.st.calls, level: G.drive.st.level } : null;
-  const pw = playWeights(snap.formId, snap.sit, adapt, snap.bias);
+  const pw = playWeights(snap.formId, snap.sit, adapt, snap.bias, snap.team);
   const top = Object.entries(pw).sort((a, b) => b[1] - a[1]);
   const shown = top.slice(0, 3); const other = top.slice(3).reduce((a, x) => a + x[1], 0);
   const ddKind = `${ord(snap.sit.down)} &amp; ${snap.sit.dist >= snap.sit.ytg ? 'goal' : snap.sit.dist}`;
@@ -107,9 +111,15 @@ function scoutHTML(snap) {
     const [c, n] = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
     if (n / recent.length >= 0.5) oc = `<span class="oc">Their coordinator has seen a lot of ${COVS[c].full} from you and is adjusting.</span>`;
   }
-  return `<div class="label">Scouting report</div><div class="scout">On ${ddKind} from <b>${FORMS[snap.formId].name}</b>, this offense calls:
+  let intro = `On ${ddKind} from <b>${FORMS[snap.formId].name}</b>, this offense calls:`, src = '';
+  if (snap.team && NFL && NFL.teams[snap.team]) {
+    const n = realWeights(snap.team, snap.formId, snap.sit).n;
+    intro = `On ${ddKind} from <b>${FORMS[snap.formId].name}</b>, the <b>2025 ${esc(shortTeam(snap.team))}</b> call:`;
+    src = `<span class="src">Real 2025 tendencies: ${n} ${esc(shortTeam(snap.team))} plays from ${GROUP_LABEL[FORM_GROUP[snap.formId]]} in this down and distance${n < 12 ? ', blended with similar downs and the league' : ''}.</span>`;
+  }
+  return `<div class="label">Scouting report</div><div class="scout">${intro}
     <div class="bars">${shown.map(([id, p]) => `<div class="bar"><span>${PLAYS[id].name}</span><div class="tr"><div class="fl" style="width:${Math.round(p * 100)}%"></div></div><span class="pc">${Math.round(p * 100)}%</span></div>`).join('')}
-    ${other > 0.005 ? `<div class="bar"><span style="color:var(--muted)">Other</span><div class="tr"><div class="fl" style="width:${Math.round(other * 100)}%;background:var(--muted)"></div></div><span class="pc">${Math.round(other * 100)}%</span></div>` : ''}</div>${oc}</div>`;
+    ${other > 0.005 ? `<div class="bar"><span style="color:var(--muted)">Other</span><div class="tr"><div class="fl" style="width:${Math.round(other * 100)}%;background:var(--muted)"></div></div><span class="pc">${Math.round(other * 100)}%</span></div>` : ''}</div>${src}${oc}</div>`;
 }
 
 function startSnap() {
@@ -118,11 +128,11 @@ function startSnap() {
   if (G.mode === 'daily') snap = G.dailySnaps[G.day.results.length];
   else if (G.mode === 'drive') snap = G.drive.cur;
   else if (G.mode === 'tutorial') snap = TUTORIAL_SNAP;
-  else { const kinds = ['first', 'second', 'long', 'short', 'red']; snap = makeSnap((Math.random() * 2 ** 32) >>> 0, kinds[Math.floor(Math.random() * kinds.length)]); }
+  else { const seed = (Math.random() * 2 ** 32) >>> 0; const kinds = ['first', 'second', 'long', 'short', 'red']; snap = NFL ? randomRealSnap(seed) : makeSnap(seed, kinds[Math.floor(Math.random() * kinds.length)]); }
   G.snap = snap;
   const youId = G.mode === 'tutorial' ? 'FS' : G.youId;
   G.w = makeWorld(snap, null, youId);
-  $('sit').innerHTML = sitHTML(snap.sit);
+  $('sit').innerHTML = sitHTML(snap.sit, snap);
   renderHeader(); setBanner(''); setCoach('');
   const lock = G.mode === 'tutorial';
   const p = $('panel'); p.classList.remove('fade-in'); void p.offsetWidth; p.classList.add('fade-in');
@@ -184,7 +194,7 @@ function snapIt() {
   if (!G.cov || G.running) return;
   G.running = true; SFX.unlock();
   $('snapBtn').disabled = true;
-  if (G.mode === 'daily') { G.day.pending = { idx: G.day.results.length, cov: G.cov, youId: G.w.youId }; store.set('day:' + TODAY, G.day); }
+  if (G.mode === 'daily') { G.day.pending = { idx: G.day.results.length, cov: G.cov, youId: G.w.youId }; store.set(DAY_KEY, G.day); }
   if (G.mode === 'drive') { G.drive.st.calls.push(G.cov); G.drive.pending = { cov: G.cov, youId: G.w.youId }; store.set('driveRun', G.drive); }
   setBanner('SET', '#fff'); SFX.play('set');
   setTimeout(() => {
@@ -296,7 +306,7 @@ function onResult() {
   let driveEv = null, nextLabel = 'NEXT SNAP', nextFn = startSnap;
 
   if (G.mode === 'daily') {
-    G.day.results.push(rec); G.day.pending = null; store.set('day:' + TODAY, G.day);
+    G.day.results.push(rec); G.day.pending = null; store.set(DAY_KEY, G.day);
     if (G.day.results.length >= 5) {
       const tot = G.day.results.reduce((a, r) => a + r.score, 0);
       st.days[DAY] = { score: tot, e: G.day.results.map(r => r.emoji).join('') };
@@ -333,7 +343,7 @@ function onResult() {
   p.innerHTML = `<div class="res-row"><div><div class="label">Snap result</div><div class="res-head" style="color:${d.color}">${esc(d.head)}</div></div>
     <div class="res-score">+${score}<small>of 100</small></div></div>
     <div class="res-detail">${esc(d.detail)}</div>${evHTML}
-    <div class="tip">Their call: <b>${PLAYS[w.playId].name}</b> from ${FORMS[w.formId].name}. You called <b>${COVS[w.covId].full}</b>.<br>${PLAYS[w.playId].tip}</div>
+    <div class="tip">Their call: <b>${PLAYS[w.playId].name}</b> from ${FORMS[w.formId].name}${G.snap && G.snap.real ? ` (what the ${esc(shortTeam(G.snap.team))} ran on this snap in Week ${G.snap.real.week})` : ''}. You called <b>${COVS[w.covId].full}</b>.<br>${PLAYS[w.playId].tip}${realHTML(w.playId, w.covId)}</div>
     <button class="btn" id="nextBtn">${nextLabel} <span class="kbd">SPACE</span></button>
     <div class="row2"><button class="btn ghost" id="replayBtn">▶ Replay <span class="kbd">R</span></button><button class="btn ghost" id="quitBtn">${G.mode === 'practice' ? 'Done practicing' : 'Home'}</button></div>`;
   $('nextBtn').onclick = () => { setBanner(''); nextFn(); };
@@ -362,10 +372,18 @@ function playReplay() {
 }
 
 /* ============================== daily ============================== */
+const BOX_LABEL = { light: 'a light box (6 or fewer)', normal: 'a 7-man box', loaded: 'a loaded box (8 or more)' };
+function realHTML(playId, covId) {
+  const r = realStat(playId, covId); if (!r) return '';
+  const what = r.run ? `${PLAYS[playId].name} runs into ${BOX_LABEL[r.key]}` : `Throws like this against ${COVS[covId].full}`;
+  const cmp = r.succ > r.allSucc + 2 ? 'better than' : r.succ < r.allSucc - 2 ? 'worse than' : 'about the same as';
+  return `<span class="real"><b>Real 2025 NFL:</b> ${what} succeeded <b>${r.succ}%</b> of the time, ${r.ypp} yards a play over ${r.n.toLocaleString()} plays. That's ${cmp} the ${r.allSucc}% ${r.run ? 'for that run overall' : 'against every coverage'}.</span>`;
+}
 function startDaily() {
   if (needTutorial('daily')) return;
-  G.mode = 'daily'; G.dailySnaps = genDaily(hashStr('lockdown-' + TODAY));
-  G.day = store.get('day:' + TODAY, { results: [], pending: null });
+  if (!NFL) { G.waitFor = 'daily'; toast('Loading real 2025 NFL data…'); return; }
+  G.mode = 'daily'; G.dailySnaps = genDailyReal(DAY, hashStr('lockdown-' + TODAY));
+  G.day = store.get(DAY_KEY, { results: [], pending: null });
   showGame();
   // a snap that was abandoned mid-play (reload) plays out with no input, so refreshing can't re-roll it
   if (G.day.pending && G.day.pending.idx === G.day.results.length && G.day.results.length < 5) {
@@ -373,7 +391,7 @@ function startDaily() {
     const r = simulate(snap, pd.cov, { youId: pd.youId }); const w = makeWorld(snap, pd.cov, pd.youId); w.result = r.res; w.playId = snap.playId;
     const d = describe(Object.assign(w, { result: r.res }));
     G.day.results.push({ score: r.score, emoji: emojiFor(r.res, r.score), line: `${COVS[pd.cov].full} vs ${PLAYS[snap.playId].name}: ${d.head.toLowerCase()}`, kind: r.res.kind });
-    G.day.pending = null; store.set('day:' + TODAY, G.day);
+    G.day.pending = null; store.set(DAY_KEY, G.day);
     toast('Your unfinished snap was played out without you.', 2600);
     if (G.day.results.length >= 5) { const st = getStats(); st.days[DAY] = { score: G.day.results.reduce((a, x) => a + x.score, 0), e: G.day.results.map(x => x.emoji).join('') }; saveStats(st); }
   }
@@ -384,11 +402,12 @@ function rankFor(t) { return t >= 450 ? 'SHUTDOWN UNIT' : t >= 390 ? 'PRO BOWL D
 let countdownTimer = 0;
 function showDailySummary() {
   G.mode = 'daily'; stopLoop(); showGame();
-  G.day = G.day || store.get('day:' + TODAY, { results: [] });
+  G.day = G.day || store.get(DAY_KEY, { results: [] });
   const res = G.day.results, tot = res.reduce((a, r) => a + r.score, 0);
   const st = getStats(); const sk = streaks(st.days);
   renderHeader(); setBanner(''); setCoach('');
-  $('sit').innerHTML = `<span class="dd">DAILY #${DAY}</span><span class="meta">Same five snaps for everyone<br>New snaps at midnight ET</span>`;
+  $('sit').innerHTML = `<span class="dd">DAILY #${DAY}</span><span class="meta">${NFL ? 'vs the 2025 ' + esc(TEAM_NAMES[dailyTeam(DAY)]) : 'Same five snaps for everyone'}<br>New snaps at midnight ET</span>`;
+  if (!G.dailySnaps && NFL) G.dailySnaps = genDailyReal(DAY, hashStr('lockdown-' + TODAY));
   G.w = makeWorld(G.dailySnaps ? G.dailySnaps[4] : genDaily(hashStr('lockdown-' + TODAY))[4], null); camB = -9; draw(G.w, { snapCam: true });
   const ints = res.filter(r => r.kind === 'int').length, sacks = res.filter(r => r.kind === 'sack').length;
   const p = $('panel'); p.classList.remove('fade-in'); void p.offsetWidth; p.classList.add('fade-in');
@@ -420,6 +439,7 @@ function tickCountdown() {
 /* ============================== drive mode ============================== */
 function startDrive() {
   if (needTutorial('drive')) return;
+  if (!NFL && !store.get('driveRun', null)) { G.waitFor = 'drive'; toast('Loading real 2025 NFL data…'); return; }
   G.mode = 'drive'; showGame();
   const saved = store.get('driveRun', null);
   if (saved && saved.st && !saved.st.over) {
@@ -437,7 +457,7 @@ function startDrive() {
   } else {
     const st = driveStart((Math.random() * 2 ** 32) >>> 0);
     G.drive = { st, cur: null, pending: null }; G.drive.cur = driveSnap(st); store.set('driveRun', G.drive);
-    toast('Drive 1: they start at their own 25.');
+    toast(st.team ? `Drive 1 vs the 2025 ${TEAM_NAMES[st.team]}. They start at their own 25.` : 'Drive 1: they start at their own 25.', 2600);
   }
   startSnap();
 }
@@ -445,7 +465,7 @@ function finalizeDriveRun(st) {
   const ds = G.drive.st;
   st.drive.runs++; st.drive.totalHeld += ds.held;
   if (ds.held > st.drive.best || (ds.held === st.drive.best && ds.pts < st.drive.bestPts)) { st.drive.best = ds.held; st.drive.bestPts = ds.pts; G.drive.newBest = true; }
-  store.set('lastDrive', { held: ds.held, pts: ds.pts, fgs: ds.fgs, ints: ds.ints, sacks: ds.sacks, drives: ds.drive, newBest: !!G.drive.newBest });
+  store.set('lastDrive', { team: ds.team || null, held: ds.held, pts: ds.pts, fgs: ds.fgs, ints: ds.ints, sacks: ds.sacks, drives: ds.drive, newBest: !!G.drive.newBest });
   store.del('driveRun');
 }
 function driveRank(h) { return h >= 15 ? 'LEGENDARY DEFENSE' : h >= 10 ? 'SHUTDOWN UNIT' : h >= 6 ? 'PRO BOWL DEFENSE' : h >= 3 ? 'STARTER' : 'ROTATION PLAYER'; }
@@ -485,9 +505,9 @@ function finishTutorial() {
 
 /* ============================== sharing ============================== */
 function shareText(kind) {
-  if (kind === 'drive') { const L = store.get('lastDrive', {}); return `LOCKDOWN Drive Mode 🔒\nHeld ${L.held} drive${L.held === 1 ? '' : 's'} without a TD (${L.ints} picks, ${L.sacks} sacks)\n17-0.football/lockdown`; }
+  if (kind === 'drive') { const L = store.get('lastDrive', {}); return `LOCKDOWN Drive Mode 🔒${L.team ? ' vs the 2025 ' + shortTeam(L.team) : ''}\nHeld ${L.held} drive${L.held === 1 ? '' : 's'} without a TD (${L.ints} picks, ${L.sacks} sacks)\n17-0.football/lockdown`; }
   const res = G.day.results, tot = res.reduce((a, r) => a + r.score, 0);
-  return `LOCKDOWN #${DAY} 🔒 ${tot}/500\n${res.map(r => r.emoji).join('')}\n17-0.football/lockdown`;
+  return `LOCKDOWN #${DAY}${NFL ? ' vs the 2025 ' + shortTeam(dailyTeam(DAY)) : ''} 🔒 ${tot}/500\n${res.map(r => r.emoji).join('')}\n17-0.football/lockdown`;
 }
 function shareCard(kind) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
@@ -644,6 +664,14 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('resize', () => { if (!$('game').classList.contains('hidden')) { resizeField(); if (G.w) draw(G.w, { snapCam: true }); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.running) last = performance.now(); });
+
+// real 2025 data: tendencies, situations and results (built by data/build_tendencies.py)
+fetch('data/nfl2025.json').then(r => { if (!r.ok) throw new Error('data ' + r.status); return r.json(); }).then(d => {
+  setNFL(d);
+  if (!$('home').classList.contains('hidden')) showHome();
+  const w = G.waitFor; G.waitFor = null;
+  if (w === 'daily') startDaily(); else if (w === 'drive') startDrive();
+}).catch(() => toast('Couldn\'t load the NFL data. Check your connection and reload.', 4000));
 
 // test hook
 window.LD = Object.assign({}, LD_ENGINE, { G, startDaily, startDrive, startPractice, startTutorial, showHome });

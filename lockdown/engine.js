@@ -69,10 +69,10 @@ const PLAYS = {
   mesh:{name:'Mesh',type:'pass',forms:['spread','bunch','empty'],tags:['quick'],beats:[],
     routes:{X:'go',Z:'go',H:'dragLo',Y:'dragHi',RB:'check'},reads:['H','Y','RB'],readStart:1.05,
     tip:'Mesh runs two shallow crossers that rub past each other. It\'s a safe, short completion against anything, and rarely more. Rally and tackle. <b>Cover 3/4</b> limit it best.'},
-  smash:{name:'Smash',type:'pass',forms:['spread','bunch'],tags:[],beats:['c0','c1'],
+  smash:{name:'Smash',type:'pass',forms:['spread','bunch','heavy','empty'],tags:[],beats:['c0','c1'],
     routes:{X:'hitch',Z:'hitch',H:'corner',Y:'sit',RB:'check'},reads:['H','X','Y','Z','RB'],readStart:1.15,
     tip:'Smash is a hitch outside and a corner route from the slot. Man defenders lose the slot when he breaks to the corner. Zone keeps a defender over the top and holds it to short gains, especially <b>Cover 3/4</b>.'},
-  verts:{name:'Four Verticals',type:'pass',forms:['spread','trips','empty'],tags:['deep'],beats:['c0','c1','c2','c3'],
+  verts:{name:'Four Verticals',type:'pass',forms:['spread','trips','empty','heavy'],tags:['deep'],beats:['c0','c1','c2','c3'],
     routes:{X:'go',Z:'go',H:'seam',Y:'seam',RB:'check'},reads:['H','Y','Z','X','RB'],readStart:1.8,
     tip:'Four Verticals sends four receivers deep. <b>Cover 4</b> has a deep defender for each one. Cover 0 has none, and that\'s a touchdown waiting to happen.'},
   flood:{name:'Flood',type:'pass',forms:['trips'],tags:['deep'],beats:['c1','c2','c3'],
@@ -81,19 +81,19 @@ const PLAYS = {
   slants:{name:'Quick Slants',type:'pass',forms:['spread','trips','empty'],tags:['quick'],beats:['c0'],
     routes:{X:'slant',Z:'slant',H:'slant',Y:'slant',RB:'block'},reads:['Z','X','H','Y'],readStart:0.7,
     tip:'Slants come out before any blitz gets home, so there\'s no easy answer. Defenders sitting in the windows, like <b>Cover 4</b> and tight <b>Cover 1</b>, contest them best.'},
-  curlflat:{name:'Curl-Flat',type:'pass',forms:['spread','bunch','empty','trips'],tags:[],beats:['c3','c4'],
+  curlflat:{name:'Curl-Flat',type:'pass',forms:['spread','bunch','empty','trips','heavy'],tags:[],beats:['c3','c4'],
     routes:{X:'curl',Z:'curl',H:'flat',Y:'sit',RB:'swing'},reads:['X','H','Z','Y','RB'],readStart:1.3,
     tip:'Curl-Flat stretches one underneath defender between two routes. Tight <b>man coverage</b> (Cover 0/1) sits on both. Cover 3 and Cover 4 give up the flat.'},
-  stick:{name:'Stick',type:'pass',forms:['trips','spread','bunch'],tags:['quick'],beats:['c0','c3','c4'],
+  stick:{name:'Stick',type:'pass',forms:['trips','spread','bunch','heavy','empty'],tags:['quick'],beats:['c0','c3','c4'],
     routes:{X:'slant',Z:'go',Y:'stick',H:'flat',RB:'check'},reads:['Y','H','X','RB'],readStart:0.85,
     tip:'Stick puts a quick sit route and a flat on the same defender. Soft zones (<b>Cover 3/4</b>) give it up every time. Tight man coverage or flat-squatting <b>Cover 2</b> corners take it away.'},
-  dagger:{name:'Dagger',type:'pass',forms:['spread','trips','empty'],tags:['deep'],beats:['c1','c3'],
+  dagger:{name:'Dagger',type:'pass',forms:['spread','trips','empty','heavy'],tags:['deep'],beats:['c1','c3'],
     routes:{X:'dig',Z:'go',H:'seam',Y:'curl',RB:'check'},reads:['X','H','Y','RB'],readStart:1.6,
     tip:'Dagger clears the seam to pull the safety, then throws the deep dig behind the linebackers. It carves up <b>zone</b>. Man coverage and a blitz don\'t give it time.'},
   ycross:{name:'Y-Cross',type:'pass',forms:['spread','heavy'],tags:['deep'],beats:['c2','c3'],
     routes:{X:'post',Z:'curl',Y:'cross',F:'flatPA',H:'flat',RB:'check'},reads:['Y','X','H','F','RB'],readStart:1.7,
     tip:'Y-Cross drags the tight end across the field at 15 yards, behind the linebackers and under the safeties. A single high safety (<b>Cover 1/3</b>) struggles. Two-high shells squeeze it.'},
-  screen:{name:'RB Screen',type:'pass',forms:['spread','trips','bunch'],tags:['screen'],beats:['c0'],
+  screen:{name:'RB Screen',type:'pass',forms:['spread','trips','bunch','heavy'],tags:['screen'],beats:['c0'],
     routes:{X:'go',Z:'go',H:'go',Y:'block',RB:'screen'},reads:['RB'],readStart:1.0,
     tip:'Screens let the rush in on purpose and dump it behind them. Blitzing (<b>Cover 0</b>) plays right into it. Zones keep eyes on the back.'},
   pa:{name:'Play-Action Post-Dig',type:'pass',forms:['heavy'],tags:['deep'],pa:true,beats:['c0','c1'],
@@ -122,6 +122,62 @@ const DEF_NAMES={M:'Mike linebacker',W:'Will linebacker',NB:'nickel corner',CBL:
 const REC_NAMES={X:'the X receiver',Z:'the Z receiver',H:'the slot',Y:'the tight end',F:'the second tight end',RB:'the running back'};
 function recName(r){ if(!r) return 'the receiver'; if(r.id==='Y'&&r.pos==='WR') return 'the slot'; return REC_NAMES[r.id]||r.id; }
 
+/* ============================== real NFL data (2025 season, see data/build_tendencies.py) ============================== */
+const TEAM_NAMES={ARI:'Arizona Cardinals',ATL:'Atlanta Falcons',BAL:'Baltimore Ravens',BUF:'Buffalo Bills',CAR:'Carolina Panthers',CHI:'Chicago Bears',CIN:'Cincinnati Bengals',CLE:'Cleveland Browns',DAL:'Dallas Cowboys',DEN:'Denver Broncos',DET:'Detroit Lions',GB:'Green Bay Packers',HOU:'Houston Texans',IND:'Indianapolis Colts',JAX:'Jacksonville Jaguars',KC:'Kansas City Chiefs',LA:'Los Angeles Rams',LAC:'Los Angeles Chargers',LV:'Las Vegas Raiders',MIA:'Miami Dolphins',MIN:'Minnesota Vikings',NE:'New England Patriots',NO:'New Orleans Saints',NYG:'New York Giants',NYJ:'New York Jets',PHI:'Philadelphia Eagles',PIT:'Pittsburgh Steelers',SEA:'Seattle Seahawks',SF:'San Francisco 49ers',TB:'Tampa Bay Buccaneers',TEN:'Tennessee Titans',WAS:'Washington Commanders'};
+const FORM_GROUP={spread:'spread',trips:'spread',bunch:'spread',heavy:'heavy',empty:'empty'};
+const GROUP_LABEL={spread:'11 personnel',heavy:'heavy personnel',empty:'empty'};
+const FORM_SHARE={spread:0.5,trips:0.35,bunch:0.15,heavy:1,empty:1};
+const COV_BOX={c0:'loaded',c1:'loaded',c2:'light',c3:'normal',c4:'light'};
+let NFL=null;
+function setNFL(d){ NFL=d; NFL.teamIds=Object.keys(d.teams).sort(); return NFL; }
+function nflBucket(sit){ const d=sit.dist<=3?0:sit.dist<=7?1:2; return (sit.down-1)*6+d*2+(sit.ytg<=20?1:0); }
+function vecAdd(a,b,k){ for(let i=0;i<a.length;i++) a[i]+=b[i]*k; }
+function norm(v){ const s=v.reduce((a,b)=>a+b,0); return s? v.map(x=>x/s) : v.slice(); }
+// a team's real play mix for this formation group and situation, smoothed toward the
+// same team's mix at that distance (any down) and toward the league
+function realWeights(team, formId, sit){
+  const g=FORM_GROUP[formId], b=nflBucket(sit), T=NFL.teams[team], C=NFL.concepts, Z=()=>new Array(C.length).fill(0);
+  const tb=(T.c[g][b]||Z()), tdc=Z(), lb=(NFL.league[g][b]||Z());
+  for(let dn=0;dn<4;dn++){ const v=T.c[g][dn*6+(b%6)]; if(v) vecAdd(tdc,v,1); }
+  const w=tb.slice(); vecAdd(w,norm(tdc),3); vecAdd(w,norm(lb),1.5);
+  const out={}; C.forEach((c,i)=>{ if(PLAYS[c]&&PLAYS[c].forms.includes(formId)) out[c]=w[i]+0.02; });
+  return {w:out, n:tb.reduce((a,x)=>a+x,0)};
+}
+function realFormWeights(team,sit){
+  const T=NFL.teams[team], b=nflBucket(sit); const gv=(T.g[b]||[0,0,0]).slice();
+  for(let dn=0;dn<4;dn++){ const v=T.g[dn*6+(b%6)]; if(v) vecAdd(gv,norm(v),2); }
+  const gp=norm(gv.map(x=>x+0.05)); const out={};
+  for(const f in FORM_GROUP) out[f]=gp[NFL.groups.indexOf(FORM_GROUP[f])]*FORM_SHARE[f];
+  return out;
+}
+function teamOrder(){ const ids=NFL.teamIds.slice(); const rng=mulberry32(20250917); for(let i=ids.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];} return ids; }
+function dailyTeam(dayNo){ const o=teamOrder(); return o[(((dayNo-1)%o.length)+o.length)%o.length]; }
+function poolSnap(team,row,seed){ const [,down,dist,ytg,q,clock,lead,week,opp,formId,playId]=row; return {sit:{down,dist,ytg,q,clock,lead},formId,playId,seed:seed>>>0,team,real:{week,opp}}; }
+function genDailyReal(dayNo,seed){
+  const team=dailyTeam(dayNo), pool=NFL.teams[team].pool, kinds=['first','second','long','short','red'];
+  // real situations from that team's 2025 season; leans to their pass plays,
+  // since a run gives the defender less to do, but keeps their runs in the mix
+  const rng=mulberry32(seed^0x51ed270b);
+  return kinds.map((k,i)=>{ let rows=pool.filter(r=>r[0]===k); if(!rows.length) rows=pool;
+    const passes=rows.filter(r=>PLAYS[r[10]].type==='pass');
+    if(passes.length && rng()<0.65) rows=passes;
+    return poolSnap(team,rows[Math.floor(rng()*rows.length)],seed+i*977); });
+}
+function randomRealSnap(seed){ const rng=mulberry32(seed); const team=NFL.teamIds[Math.floor(rng()*NFL.teamIds.length)]; const pool=NFL.teams[team].pool; return poolSnap(team,pool[Math.floor(rng()*pool.length)],seed); }
+// how much better (+) or worse (-) this concept did against this coverage than against all coverages, as a fraction
+function realEdge(playId,covId){
+  if(!NFL||!covId) return 0;
+  if(PLAYS[playId]&&PLAYS[playId].type==='run'){ const v=NFL.box[playId]; const r=v&&v[COV_BOX[covId]]; if(!r) return 0; let n=0,sm=0; for(const k in v){n+=v[k][0];sm+=v[k][0]*v[k][1];} return (r[1]-sm/n)/100; }
+  const v=NFL.vs[playId]; const r=v&&v[covId]; if(!r) return 0; let n=0,sm=0; for(const k in v){n+=v[k][0];sm+=v[k][0]*v[k][1];} return (r[1]-sm/n)/100;
+}
+function realStat(playId,covId){
+  if(!NFL||!covId) return null;
+  const run=PLAYS[playId].type==='run', v=run?NFL.box[playId]:NFL.vs[playId]; if(!v) return null;
+  const key=run?COV_BOX[covId]:covId, r=v[key]; if(!r) return null;
+  let n=0,sm=0,y=0; for(const k in v){n+=v[k][0];sm+=v[k][0]*v[k][1];y+=v[k][0]*v[k][2];}
+  return {run,key,n:r[0],succ:r[1],ypp:r[2],allSucc:Math.round(sm/n),allYpp:Math.round(y/n*10)/10,allN:n};
+}
+
 /* ============================== situations ============================== */
 function formWeights(sit){
   if(sit.dist<=3) return {heavy:3,spread:1,bunch:1,trips:0.7,empty:0.4};
@@ -130,18 +186,22 @@ function formWeights(sit){
 }
 // each offense has its own taste: a few favorite concepts, a few it rarely calls
 function offenseBias(seed){ const rng=mulberry32(seed^0x5bd1e995); const b={}; for(const id in PLAYS) b[id]=Math.round(Math.exp(gauss(rng)*0.85)*100)/100; return b; }
-function playWeights(formId, sit, adapt, bias){
+function playWeights(formId, sit, adapt, bias, team){
   const out={}; const short=sit.dist<=3, long=sit.dist>=8;
+  const real = team&&NFL&&NFL.teams[team] ? realWeights(team,formId,sit).w : null;
   for(const id in PLAYS){const p=PLAYS[id]; if(!p.forms.includes(formId)) continue;
     const tg=p.tags; let w=1;
-    if(tg.includes('run')) w = short?3.2:long?0.35:1.3;
-    if(tg.includes('draw')) w *= long?2.2:0.6;
-    if(tg.includes('quick')) w *= short?1.6:long?0.7:1.2;
-    if(tg.includes('deep')) w *= short?0.5:long?2.2:1;
-    if(tg.includes('screen')) w *= long?1.4:0.7;
-    if(sit.down===1 && tg.includes('run')) w*=1.4;
-    if(sit.ytg<=12 && tg.includes('deep')) w*=0.6;
-    if(bias && bias[id]) w*=bias[id];
+    if(real){ w=real[id]||0.02; }
+    else {
+      if(tg.includes('run')) w = short?3.2:long?0.35:1.3;
+      if(tg.includes('draw')) w *= long?2.2:0.6;
+      if(tg.includes('quick')) w *= short?1.6:long?0.7:1.2;
+      if(tg.includes('deep')) w *= short?0.5:long?2.2:1;
+      if(tg.includes('screen')) w *= long?1.4:0.7;
+      if(sit.down===1 && tg.includes('run')) w*=1.4;
+      if(sit.ytg<=12 && tg.includes('deep')) w*=0.6;
+      if(bias && bias[id]) w*=bias[id];
+    }
     // adaptive coordinator: lean toward plays that beat what you've been calling
     if(adapt && adapt.calls.length){
       const recent=adapt.calls.slice(-6);
@@ -179,7 +239,7 @@ function genDaily(seed){
 }
 
 /* ============================== drive mode ============================== */
-function driveStart(seed){ const st={seed,bias:offenseBias(seed),drive:0,held:0,fgs:0,pts:0,ints:0,sacks:0,score:0,snapN:0,calls:[],over:false}; driveNext(st); return st; }
+function driveStart(seed,team){ if(!team&&NFL) team=NFL.teamIds[seed%NFL.teamIds.length]; const st={seed,team:team||null,bias:offenseBias(seed),drive:0,held:0,fgs:0,pts:0,ints:0,sacks:0,score:0,snapN:0,calls:[],over:false}; driveNext(st); return st; }
 function driveNext(st){
   st.drive++; st.ytg=Math.max(40,75-5*(st.drive-1)); st.down=1; st.dist=10; st.driveSnaps=0;
   st.level=Math.min(2.2,0.3+0.3*(st.drive-1));
@@ -188,9 +248,10 @@ function driveSnap(st){
   const rng=mulberry32((st.seed+st.snapN*7919)>>>0); st.snapN++;
   const q=Math.min(4,1+Math.floor((st.drive-1)/2));
   const sit={down:st.down,dist:Math.min(st.dist,st.ytg),ytg:st.ytg,q,clock:Math.max(15,880-((st.snapN*37)%860)),lead:0,drive:true};
-  const formId=pickW(rng,formWeights(sit));
-  const playId=pickW(rng,playWeights(formId,sit,{calls:st.calls,level:st.level},st.bias));
-  return {sit,formId,playId,seed:(st.seed*31+st.snapN*104729)>>>0,bias:st.bias};
+  const real=st.team&&NFL&&NFL.teams[st.team];
+  const formId=pickW(rng,real?realFormWeights(st.team,sit):formWeights(sit));
+  const playId=pickW(rng,playWeights(formId,sit,{calls:st.calls,level:st.level},st.bias,real?st.team:null));
+  return {sit,formId,playId,seed:(st.seed*31+st.snapN*104729)>>>0,bias:st.bias,team:real?st.team:null};
 }
 // apply a snap result; returns {event, text, driveOver}
 function driveAdvance(st,res,score,rng){
@@ -278,7 +339,7 @@ function makeWorld(snap, covId, youId){
     const box=w.defs.filter(d=>d.y<=8.5 && Math.abs(d.x-C)<=9.5).length;
     const tes=w.recs.filter(r=>r.pos==='TE' && Math.abs(r.x0-C)<7).length;
     const runBlockers=5+tes;
-    let g=3.4+2.1*(runBlockers+1-box)+gauss(rng)*2.8+((P.runBonus&&covId&&P.runBonus[covId])||0);
+    let g=3.4+2.1*(runBlockers+1-box)+gauss(rng)*2.8+((P.runBonus&&covId&&P.runBonus[covId])||0)+realEdge(playId,covId)*15;
     if(rng()< (box<=6?0.12:0.06)) g+=12+rng()*25;
     if(rng()<0.1) g=-1-rng()*2.5;
     g=Math.round(clamp(g,-3.5,sit.ytg+0.5)*2)/2;
@@ -554,9 +615,14 @@ function resolveCatch(w){
   let nd=null,ndd=1e9;
   for(const d of w.defs){ if((d.you&&d.ctrl)||d.role.type==='rush') continue; const x=Math.hypot(d.x-cp.x,d.y-cp.y); if(x<ndd){ndd=x;nd=d} }
   const rr=w.rng();
-  if(ndd<=0.8){ if(rr<0.18) return finish(w,{kind:'int',by:nd,r,at:cp}); if(rr<0.8) return finish(w,{kind:'pbu',by:nd,r,at:cp}); }
-  else if(ndd<=1.5){ if(rr<0.42) return finish(w,{kind:'pbu',by:nd,r,at:cp}); }
-  else if(ndd<=2.2){ if(rr<0.2) return finish(w,{kind:'pbu',by:nd,r,at:cp}); }
+  // real-data nudge: in matchups where this concept did better than usual in 2025, some breakups become
+  // catches; where it did worse, some catches become breakups
+  const edge=realEdge(w.playId,w.covId);
+  const keep=()=>!(edge>0 && w.rng()<Math.min(0.3,edge*2.5));
+  if(ndd<=0.8){ if(rr<0.18) return finish(w,{kind:'int',by:nd,r,at:cp}); if(rr<0.8&&keep()) return finish(w,{kind:'pbu',by:nd,r,at:cp}); }
+  else if(ndd<=1.5){ if(rr<0.42&&keep()) return finish(w,{kind:'pbu',by:nd,r,at:cp}); }
+  else if(ndd<=2.2){ if(rr<0.2&&keep()) return finish(w,{kind:'pbu',by:nd,r,at:cp}); }
+  if(edge<0 && nd && ndd<=4 && w.rng()<Math.min(0.3,-edge*2.5)) return finish(w,{kind:'pbu',by:nd,r,at:cp});
   if(w.rng()<0.04) return finish(w,{kind:'inc',text:'drop',r,at:cp});
   if(r.y>=w.sit.ytg) return finish(w,{kind:'catch',yards:w.sit.ytg,r,td:true,at:cp});
   w.carrier=r; r.mode='carrier'; w.phase='yac'; w.catchT=w.t; w.ball=null;
@@ -631,6 +697,6 @@ function simulate(snap,covId,opts={}){
 }
 
 const LD_ENGINE={W,C,SP,LAUNCH,FORMS,ROUTES,PLAYS,COVS,COV_IDS,DEF_NAMES,REC_NAMES,recName,
-  mulberry32,hashStr,etDateStr,dayNumber,clamp,pickW,formWeights,playWeights,offenseBias,makeSit,makeSnap,genDaily,
+  mulberry32,hashStr,etDateStr,dayNumber,clamp,pickW,formWeights,playWeights,offenseBias,TEAM_NAMES,FORM_GROUP,GROUP_LABEL,setNFL,realWeights,realFormWeights,dailyTeam,genDailyReal,randomRealSnap,realEdge,realStat,nflBucket,makeSit,makeSnap,genDaily,
   driveStart,driveNext,driveSnap,driveAdvance,makeWorld,buildDefense,youJob,step,posAt,grade,simulate,windowSep};
 if(typeof module!=='undefined') module.exports=LD_ENGINE;
