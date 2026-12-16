@@ -4,950 +4,260 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lockdown — the daily football defense game</title>
-<meta name="description" content="Lockdown is a free daily football defense game. Read the formation, call the coverage, then take over your safety and jump the route. Five snaps a day, the same five for everyone.">
+<meta name="description" content="Lockdown is a free football defense game. Read the formation, call the coverage, then take over a defender and jump the route. Five daily snaps for everyone, plus Drive Mode against a coordinator who learns your tendencies.">
+<meta name="theme-color" content="#05070a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lockdown — call the coverage, jump the route">
+<meta property="og:description" content="A free daily football defense game. Five snaps a day, the same five for everyone. Can you pitch a shutout?">
+<meta property="og:image" content="https://17-0.football/lockdown/og-image.png">
+<meta property="og:url" content="https://17-0.football/lockdown/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#05070a;--card:#0f131a;--card2:#161b24;--chalk:#f5f1e8;--muted:#9aa3b2;--line:rgba(245,241,232,0.12);--primary:#f2c230;--accent:#e2432b;--good:#3fbf6f;--warn:#f2c230;--bad:#e2432b}
+:root{--bg:#05070a;--card:#0f131a;--card2:#161b24;--card3:#1d2430;--chalk:#f5f1e8;--muted:#9aa3b2;--line:rgba(245,241,232,0.12);--primary:#f2c230;--accent:#e2432b;--good:#3fbf6f;--warn:#f2c230;--bad:#e2432b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--chalk);font-family:'Barlow Condensed',system-ui,sans-serif;font-size:17px}
-#app{max-width:540px;margin:0 auto;padding:10px 10px 40px}
-header{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
-.logo{font-family:Anton,sans-serif;font-size:28px;letter-spacing:1px;line-height:1}
+html,body{margin:0;background:var(--bg);color:var(--chalk);font-family:'Barlow Condensed',system-ui,sans-serif;font-size:17px;overscroll-behavior:none}
+body{background:radial-gradient(ellipse at top,#0d1622 0%,var(--bg) 60%) fixed}
+button{font-family:inherit}
+#app{max-width:540px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px 40px}
+header{display:flex;align-items:center;gap:8px;padding:4px 2px 10px}
+.logo{font-family:Anton,sans-serif;font-size:28px;letter-spacing:1px;line-height:1;cursor:pointer;background:none;border:none;color:var(--chalk);padding:0}
 .logo span{color:var(--primary)}
-.hdr-right{margin-left:auto;display:flex;gap:8px;align-items:center}
-.pill{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted)}
+.hdr-right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pill{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);white-space:nowrap}
 .pill b{color:var(--chalk)}
-.icon-btn{background:var(--card2);border:1px solid var(--line);color:var(--chalk);width:32px;height:32px;border-radius:50%;font-weight:700;font-size:16px;cursor:pointer}
-.sit{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px 10px 0 0;padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:13px}
-.sit .dd{font-family:Anton,sans-serif;font-size:22px;letter-spacing:.5px;color:var(--primary)}
-.sit .meta{color:var(--muted);margin-left:auto;text-align:right;line-height:1.3}
-#fieldWrap{position:relative;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#1d5a2c;touch-action:none}
+.icon-btn{background:var(--card2);border:1px solid var(--line);color:var(--chalk);width:34px;height:34px;border-radius:50%;font-weight:700;font-size:15px;cursor:pointer;display:grid;place-items:center;padding:0}
+.icon-btn svg{width:17px;height:17px}
+.icon-btn:active{transform:scale(.94)}
+.hidden{display:none!important}
+
+/* home */
+.hero{text-align:center;padding:18px 8px 6px}
+.hero h1{font-family:Anton,sans-serif;font-weight:400;font-size:44px;line-height:.95;margin:0 0 8px;letter-spacing:.5px}
+.hero h1 span{color:var(--primary)}
+.hero p{margin:0 auto 14px;color:var(--muted);font-size:18px;max-width:360px;line-height:1.3}
+.modes{display:grid;gap:10px;margin-top:8px}
+.mode{display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--chalk);cursor:pointer;transition:transform .08s,border-color .15s}
+.mode:hover{border-color:rgba(242,194,48,.5)}
+.mode:active{transform:scale(.985)}
+.mode .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-family:Anton,sans-serif;font-size:22px;flex:none}
+.mode .t{font-family:Anton,sans-serif;font-size:23px;letter-spacing:.5px;line-height:1}
+.mode .d{color:var(--muted);font-size:15.5px;margin-top:3px;line-height:1.25}
+.mode .st{margin-left:auto;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);flex:none}
+.mode .st b{display:block;font-size:20px;color:var(--chalk)}
+.mode.daily{border-color:rgba(242,194,48,.45);background:linear-gradient(135deg,#1c1a10,var(--card) 55%)}
+.mode.daily .ic{background:var(--primary);color:#111}
+.mode.drive .ic{background:#2a1512;color:var(--accent);border:1px solid rgba(226,67,43,.5)}
+.mode.prac .ic{background:var(--card3);color:var(--chalk)}
+.homelinks{display:flex;gap:8px;margin-top:12px}
+.homelinks button{flex:1;background:transparent;border:1px solid var(--line);color:var(--chalk);border-radius:10px;padding:10px;font-size:17px;cursor:pointer}
+.foot{color:var(--muted);font-size:13.5px;text-align:center;margin-top:18px;line-height:1.4}
+.foot a{color:var(--primary);text-decoration:none}
+
+/* game */
+.sit{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px 12px 0 0;padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:12.5px;min-height:52px}
+.sit .dd{font-family:Anton,sans-serif;font-size:23px;letter-spacing:.5px;color:var(--primary);white-space:nowrap}
+.sit .meta{color:var(--muted);margin-left:auto;text-align:right;line-height:1.35}
+.sit .meta b{color:var(--chalk);font-weight:600}
+#fieldWrap{position:relative;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#1d5a2c;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100%;cursor:crosshair}
-#banner{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none;font-family:Anton,sans-serif;font-size:38px;letter-spacing:1px;text-shadow:0 3px 0 rgba(0,0,0,.6);opacity:0;transition:opacity .2s, transform .2s;transform:scale(.9)}
+#banner{position:absolute;left:0;right:0;top:36%;text-align:center;pointer-events:none;font-family:Anton,sans-serif;font-size:40px;letter-spacing:1px;text-shadow:0 3px 0 rgba(0,0,0,.65),0 0 18px rgba(0,0,0,.4);opacity:0;transition:opacity .18s, transform .18s;transform:scale(.85)}
 #banner.on{opacity:1;transform:scale(1)}
-#panel{background:var(--card);border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;padding:12px}
-.label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+#banner small{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;letter-spacing:.5px;margin-top:2px}
+#coach{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(5,7,10,.88);border:1px solid var(--primary);border-radius:10px;padding:9px 12px;font-size:16.5px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .2s}
+#coach.on{opacity:1}
+#coach b{color:var(--primary)}
+#panel{background:var(--card);border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;padding:12px;min-height:250px}
+.fade-in{animation:fadeIn .22s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.label{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px}
 .scout{background:var(--card2);border-left:3px solid var(--primary);border-radius:6px;padding:8px 10px;margin-bottom:12px;font-size:16px;line-height:1.35}
 .scout b{color:var(--primary)}
+.scout .oc{display:block;margin-top:5px;color:#ff8a73;font-size:15px}
+.bars{display:grid;gap:4px;margin-top:6px}
+.bar{display:grid;grid-template-columns:118px 1fr 34px;align-items:center;gap:8px;font-size:14.5px}
+.bar .tr{height:8px;background:var(--card3);border-radius:4px;overflow:hidden}
+.bar .fl{height:100%;background:var(--primary);border-radius:4px}
+.bar .pc{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);text-align:right}
 .covs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
-.cov{background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--chalk);padding:8px 2px 7px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;text-align:center}
-.cov .n{font-family:Anton,sans-serif;font-size:19px;display:block;letter-spacing:.5px}
+.cov{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:9px;color:var(--chalk);padding:9px 2px 7px;cursor:pointer;text-align:center;transition:transform .06s,background .15s,border-color .15s}
+.cov:active{transform:scale(.95)}
+.cov .n{font-family:Anton,sans-serif;font-size:20px;display:block;letter-spacing:.5px}
 .cov .s{font-size:12.5px;color:var(--muted);display:block;line-height:1.15;margin-top:2px}
+.cov .k{position:absolute;top:3px;right:5px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);opacity:.6}
 .cov.sel{border-color:var(--primary);background:#2a2410}
 .cov.sel .s{color:var(--chalk)}
-.covdesc{font-size:15.5px;color:var(--muted);min-height:42px;margin-bottom:10px;line-height:1.3}
+.cov.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(242,194,48,.6)}50%{box-shadow:0 0 0 5px rgba(242,194,48,0)}}
+.covdesc{font-size:15.5px;color:var(--muted);margin-bottom:6px;line-height:1.3}
 .covdesc b{color:var(--chalk)}
-.btn{display:block;width:100%;border:none;border-radius:10px;padding:13px;font-family:Anton,sans-serif;font-size:21px;letter-spacing:1px;cursor:pointer;background:var(--primary);color:#111}
+.job{font-size:15.5px;line-height:1.3;margin-bottom:10px;color:var(--chalk)}
+.job .sw{color:var(--muted)}
+.job:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--primary);margin-right:6px;vertical-align:1px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-radius:10px;padding:13px;font-family:Anton,sans-serif;font-size:21px;letter-spacing:1px;cursor:pointer;background:var(--primary);color:#111;transition:transform .06s,opacity .15s}
+.btn:active{transform:scale(.985)}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.ghost{background:transparent;color:var(--chalk);border:1px solid var(--line);font-size:18px;margin-top:8px}
-.hint{font-size:17px;line-height:1.35;text-align:center;padding:6px 4px}
+.btn.red{background:var(--accent);color:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row2 .btn.ghost{margin-top:0}
+.kbd{font-family:'JetBrains Mono',monospace;font-size:10px;border:1px solid rgba(0,0,0,.35);border-radius:4px;padding:1px 4px;opacity:.55}
+.hint{font-size:17px;line-height:1.35;text-align:center;padding:10px 4px}
 .hint b{color:var(--primary)}
-.res-head{font-family:Anton,sans-serif;font-size:28px;letter-spacing:.5px;line-height:1.05}
+.res-head{font-family:Anton,sans-serif;font-size:30px;letter-spacing:.5px;line-height:1.05}
 .res-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
-.res-score{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;text-align:right;line-height:1}
+.res-score{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;text-align:right;line-height:1}
 .res-score small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:3px}
-.res-detail{font-size:16.5px;line-height:1.35;color:var(--chalk);margin-bottom:8px}
+.res-detail{font-size:17px;line-height:1.35;margin-bottom:8px}
+.drive-ev{font-family:Anton,sans-serif;font-size:19px;letter-spacing:.5px;padding:7px 10px;border-radius:8px;margin-bottom:10px;background:var(--card2)}
+.drive-ev.bad{color:#ff8a73}.drive-ev.good{color:var(--good)}
 .tip{font-size:15.5px;line-height:1.35;color:var(--muted);background:var(--card2);border-radius:6px;padding:8px 10px;margin-bottom:12px}
 .tip b{color:var(--chalk)}
-.summary-total{font-family:Anton,sans-serif;font-size:56px;text-align:center;line-height:1;margin:6px 0 2px}
+.summary-total{font-family:Anton,sans-serif;font-size:64px;text-align:center;line-height:1;margin:6px 0 2px}
 .summary-total small{font-size:24px;color:var(--muted)}
-.summary-rank{text-align:center;font-size:19px;color:var(--primary);margin-bottom:10px;letter-spacing:.5px}
+.summary-rank{text-align:center;font-size:20px;color:var(--primary);margin-bottom:6px;letter-spacing:.5px;font-weight:700}
+.summary-sub{text-align:center;color:var(--muted);font-size:15px;margin-bottom:8px}
 .sumrows{margin:10px 0 12px;border-top:1px solid var(--line)}
 .sumrow{display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:15.5px;align-items:center}
 .sumrow .e{width:22px;text-align:center}
 .sumrow .p{margin-left:auto;font-family:'JetBrains Mono',monospace;font-weight:700}
 .next{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
-.dots{display:flex;gap:5px}
+.dots{display:flex;gap:4px}
 .dot{width:10px;height:10px;border-radius:3px;background:var(--card2);border:1px solid var(--line)}
 .dot.cur{border-color:var(--primary)}
 .g{background:var(--good);border-color:var(--good)}.y{background:var(--warn);border-color:var(--warn)}.r{background:var(--bad);border-color:var(--bad)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
+.chip{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.chip b{color:var(--primary)}
+
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.74);display:none;align-items:center;justify-content:center;padding:16px;z-index:10;backdrop-filter:blur(2px)}
 .modal.on{display:flex}
-.modal .box{background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:460px;width:100%;padding:18px 18px 14px;max-height:90vh;overflow:auto}
+.modal .box{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:460px;width:100%;padding:18px 18px 14px;max-height:90vh;overflow:auto;animation:fadeIn .2s ease-out}
 .modal h2{font-family:Anton,sans-serif;font-weight:400;font-size:30px;margin:0 0 8px;letter-spacing:.5px}
 .modal h2 span{color:var(--primary)}
+.modal .x{position:absolute;top:10px;right:10px}
 .modal ol{padding-left:20px;margin:8px 0 12px}
 .modal li{margin-bottom:8px;line-height:1.35;font-size:17px}
 .modal li b{color:var(--primary)}
-.modal .small{font-size:14.5px;color:var(--muted);line-height:1.35;margin-bottom:12px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--chalk);color:#111;padding:8px 14px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.small{font-size:14.5px;color:var(--muted);line-height:1.4;margin-bottom:12px}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0 14px}
+.statgrid div{background:var(--card2);border-radius:8px;padding:8px 2px}
+.statgrid b{display:block;font-family:Anton,sans-serif;font-size:26px;font-weight:400}
+.statgrid span{font-size:12.5px;color:var(--muted);line-height:1.1;display:block}
+.dist{display:grid;gap:4px;margin:6px 0 14px}
+.dist .bar{grid-template-columns:70px 1fr 30px}
+.dist .fl.me{background:var(--good)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px;font-size:16px;cursor:pointer}
+.tabs button.on{color:#111;background:var(--primary);border-color:var(--primary);font-weight:700}
+.lb{width:100%;border-collapse:collapse;font-size:16px}
+.lb td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.lb td:first-child{font-family:'JetBrains Mono',monospace;color:var(--muted);width:34px}
+.lb td:last-child{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700}
+.lb tr.me td{color:var(--primary)}
+input.name{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--chalk);padding:11px 12px;font-size:18px;font-family:inherit;margin:6px 0 10px}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--chalk);color:#111;padding:9px 15px;border-radius:9px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.on{opacity:1}
-.mode-tag{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:#111;background:var(--primary);border-radius:4px;padding:2px 5px;margin-left:6px;vertical-align:middle}
+html,body{overflow-x:hidden}
+@media (max-width:440px){
+  header{gap:6px}
+  .logo{font-size:23px}
+  .hdr-right{gap:4px}
+  .icon-btn{width:30px;height:30px;font-size:14px}
+  .icon-btn svg{width:15px;height:15px}
+  .pill{padding:3px 7px;font-size:11px}
+  .dot{width:8px;height:8px;border-radius:2px}
+  .dots{gap:3px}
+}
+@media (max-width:360px){ .dots{display:none} }
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <div class="logo">LOCK<span>DOWN</span></div>
+    <button class="logo" id="homeBtn" aria-label="Lockdown home">LOCK<span>DOWN</span></button>
     <div class="hdr-right">
       <div class="dots" id="dots"></div>
-      <div class="pill" id="totalPill">0</div>
+      <div class="pill hidden" id="totalPill"></div>
+      <button class="icon-btn" id="soundBtn" aria-label="Sound on or off"></button>
+      <button class="icon-btn" id="statsBtn" aria-label="Your stats"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg></button>
       <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
     </div>
   </header>
-  <div class="sit" id="sit"></div>
-  <div id="fieldWrap"><canvas id="field"></canvas><div id="banner"></div></div>
-  <div id="panel"></div>
+
+  <section id="home">
+    <div class="hero">
+      <h1>CALL THE COVERAGE.<br><span>JUMP THE ROUTE.</span></h1>
+      <p>Read the formation, make the call, then take over a defender and take the ball away.</p>
+    </div>
+    <div class="modes">
+      <button class="mode daily" id="dailyCard"><div class="ic">D</div><div><div class="t" id="dailyTitle">DAILY</div><div class="d">Five snaps. The same five for everyone.</div></div><div class="st" id="dailyStat"></div></button>
+      <button class="mode drive" id="driveCard"><div class="ic">▲</div><div><div class="t">DRIVE MODE</div><div class="d">Stop drives until you give up a touchdown. Their coordinator learns your calls.</div></div><div class="st" id="driveStat"></div></button>
+      <button class="mode prac" id="pracCard"><div class="ic">P</div><div><div class="t">PRACTICE</div><div class="d">Random snaps, no pressure. Learn what beats what.</div></div><div class="st"></div></button>
+    </div>
+    <div class="homelinks">
+      <button id="lbBtn">Leaderboard</button>
+      <button id="tutBtn">Tutorial</button>
+      <button id="helpBtn2">How to play</button>
+    </div>
+    <div class="foot">From the makers of <a href="/">17-0</a>. New daily snaps at midnight ET.</div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="sit" id="sit"></div>
+    <div id="fieldWrap"><canvas id="field" aria-label="Football field"></canvas><div id="banner"></div><div id="coach"></div></div>
+    <div id="panel" aria-live="polite"></div>
+  </section>
 </div>
 
-<div class="modal" id="help">
-  <div class="box">
-    <h2>HOW TO PLAY <span>LOCKDOWN</span></h2>
-    <div class="small">You're the defense. Five snaps a day, the same five for everyone.</div>
-    <ol>
-      <li><b>Read the formation.</b> The scouting report tells you what this offense likes to run from this look, on this down.</li>
-      <li><b>Call the coverage.</b> Every call has a weakness. Blitz and you might get a sack, or give up a big play.</li>
-      <li><b>Snap it. You're the gold safety.</b> He plays the call on his own until you touch the field. Tap a spot to run there, or tap a receiver to jump his route.</li>
-      <li><b>Watch the QB's eyes.</b> The yellow line shows who he's reading. When the ball goes up, a ring marks where it lands. Get there first.</li>
-    </ol>
-    <div class="small">Interception 100 · Sack 90 · Pass breakup 75–88 · Stop short of the sticks 60–95 · First down allowed 5–40 · Touchdown 0.</div>
-    <button class="btn" id="helpClose">GOT IT</button>
-  </div>
-</div>
+<div class="modal" id="help"><div class="box">
+  <button class="icon-btn x" data-close aria-label="Close">✕</button>
+  <h2>HOW TO PLAY <span>LOCKDOWN</span></h2>
+  <ol>
+    <li><b>Read the formation.</b> The scouting report shows what this offense calls from this look on this down.</li>
+    <li><b>Call the coverage.</b> Every call has a weakness. Blitz and you might get a sack, or give up a touchdown.</li>
+    <li><b>Pick your player.</b> You're the gold defender. Before the snap, tap any other defender to play him instead.</li>
+    <li><b>Snap it and take over.</b> Your player runs the call on his own until you touch the field. Tap a spot to run there, or tap a receiver to jump his route.</li>
+    <li><b>Watch the QB's eyes.</b> The dotted line shows who he's reading. When the ball goes up, a ring marks where it lands. Get there first.</li>
+  </ol>
+  <div class="small"><b style="color:var(--chalk)">Scoring per snap:</b> interception 100 · sack 90 · your pass breakup 88 · incompletion 70–75 · stop short of the sticks 60–95 · first down allowed 5–40 · touchdown 0.</div>
+  <div class="small"><b style="color:var(--chalk)">Keys:</b> 1–5 pick a coverage · Space snap / next · R replay · M sound · Esc close.</div>
+  <button class="btn" data-close>GOT IT</button>
+</div></div>
+
+<div class="modal" id="stats"><div class="box">
+  <button class="icon-btn x" data-close aria-label="Close">✕</button>
+  <h2>YOUR <span>STATS</span></h2>
+  <div id="statsBody"></div>
+</div></div>
+
+<div class="modal" id="lb"><div class="box">
+  <button class="icon-btn x" data-close aria-label="Close">✕</button>
+  <h2>LEADER<span>BOARD</span></h2>
+  <div class="tabs"><button data-lbtab="daily" class="on">Today's daily</button><button data-lbtab="drive">Drive mode</button></div>
+  <div id="lbBody"></div>
+</div></div>
+
+<div class="modal" id="nameModal"><div class="box">
+  <button class="icon-btn x" data-close aria-label="Close">✕</button>
+  <h2>POST YOUR <span>SCORE</span></h2>
+  <div class="small">Pick a name for the leaderboard. Everyone can see it.</div>
+  <input class="name" id="nameInput" maxlength="20" placeholder="Coordinator name" autocomplete="nickname">
+  <button class="btn" id="nameSave">POST IT</button>
+</div></div>
+
 <div class="toast" id="toast"></div>
 
-<script>
-'use strict';
-/* ============================== constants ============================== */
-const W = 53.333, C = W / 2, VIEW_H = 36;
-const SP = { WR: 7.7, TE: 6.9, RB: 7.3, CB: 7.55, S: 7.3, NB: 7.45, LB: 6.9, DL: 5.6, YOU: 7.9 };
-const BALL_SPEED = 21;
-const LAUNCH = '2026-12-14';
-
-/* ============================== rng / dates ============================== */
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-function etDateStr(d=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}
-function dayNumber(s){return Math.round((Date.parse(s+'T00:00:00Z')-Date.parse(LAUNCH+'T00:00:00Z'))/864e5)+1}
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function pickW(rng, weights){let tot=0;for(const k in weights)tot+=weights[k];let r=rng()*tot;for(const k in weights){r-=weights[k];if(r<=0)return k}return Object.keys(weights)[0]}
-
-/* ============================== offense ============================== */
-const FORMS = {
-  spread:{name:'Spread 2x2',qbY:-5,players:[
-    {id:'X',pos:'WR',x:C-20,y:-0.6},{id:'H',pos:'WR',x:C-10,y:-1.2},
-    {id:'Y',pos:'TE',x:C+9,y:-1.2},{id:'Z',pos:'WR',x:C+20,y:-1.2},
-    {id:'RB',pos:'RB',x:C+1.6,y:-5}]},
-  trips:{name:'Trips Right',qbY:-5,players:[
-    {id:'X',pos:'WR',x:C-20,y:-0.6},{id:'H',pos:'WR',x:C+7,y:-1.2},
-    {id:'Y',pos:'TE',x:C+12.5,y:-1.2},{id:'Z',pos:'WR',x:C+20,y:-0.6},
-    {id:'RB',pos:'RB',x:C-1.6,y:-5}]},
-  bunch:{name:'Bunch Left',qbY:-5,players:[
-    {id:'X',pos:'WR',x:C-12,y:-0.6},{id:'H',pos:'WR',x:C-13.6,y:-2},
-    {id:'Y',pos:'TE',x:C-10.4,y:-2},{id:'Z',pos:'WR',x:C+20,y:-0.6},
-    {id:'RB',pos:'RB',x:C+1.6,y:-5}]},
-  empty:{name:'Empty',qbY:-5,players:[
-    {id:'X',pos:'WR',x:C-21,y:-0.6},{id:'H',pos:'WR',x:C-12,y:-1.2},
-    {id:'RB',pos:'RB',x:C+8,y:-1.2},{id:'Y',pos:'WR',x:C+14,y:-1.2},
-    {id:'Z',pos:'WR',x:C+21,y:-0.6}]},
-  heavy:{name:'Pistol Heavy',qbY:-4,players:[
-    {id:'X',pos:'WR',x:C-19,y:-0.6},{id:'F',pos:'TE',x:C-4.6,y:-0.8},
-    {id:'Y',pos:'TE',x:C+4.6,y:-0.8},{id:'Z',pos:'WR',x:C+19,y:-0.6},
-    {id:'RB',pos:'RB',x:C,y:-7}]},
-};
-
-// waypoints are cumulative [out, up] from the alignment; "out" = toward that player's sideline
-const ROUTES = {
-  go:[[0.5,45]], seam:[[0,45]],
-  slant:[[0,1.5],[-9,9],[-16,15]],
-  hitch:[[0,6],[0.3,5]],
-  curl:[[0,11],[-1,9.5]],
-  dig:[[0,12],[-30,12.5]],
-  deepout:[[0,13],[0.6,14],[14,13.5]],
-  corner:[[0,10],[10,20],[14,30]],
-  post:[[0,11],[-12,26],[-16,45]],
-  flat:[[1.5,1],[9,3],[16,3.5]],
-  dragLo:[[0,1.5],[-1.5,3.5],[-32,4.5]],
-  dragHi:[[0,1.5],[-1.5,6.5],[-32,7.5]],
-  sit:[[0,7],[-0.5,7]],
-  check:[[2,1.5],[3,5],[3.2,5.5]],
-  swing:[[3,-1.5],[8,-1],[14,2]],
-  screen:[[3,-1.8],[6.5,-2.5]],
-  flatPA:[[0,1],[3,2],[16,4]],
-};
-
-const PLAYS = {
-  mesh:{name:'Mesh',type:'pass',forms:['spread','bunch','empty'],tags:['quick'],
-    routes:{X:'go',Z:'go',H:'dragLo',Y:'dragHi',RB:'check'},reads:['H','Y','RB'],readStart:1.05,
-    tip:'Mesh runs two crossers under everything and finds grass against almost any call. It hurts most against <b>Cover 0</b>, where nobody is left to rally to the catch.'},
-  smash:{name:'Smash',type:'pass',forms:['spread','bunch'],tags:[],
-    routes:{X:'hitch',Z:'hitch',H:'corner',Y:'corner',RB:'check'},reads:['H','Y','X','Z','RB'],readStart:1.15,
-    tip:'Smash is a hitch under a corner route. Man coverage loses the slot on the corner break, and Cover 4 leaves the corner open. <b>Cover 2</b> played it best here, with safeties wide enough to get over the top.'},
-  verts:{name:'Four Verticals',type:'pass',forms:['spread','trips','empty'],tags:['deep'],
-    routes:{X:'go',Z:'go',H:'seam',Y:'seam',RB:'check'},reads:['H','Y','Z','X','RB'],readStart:1.8,
-    tip:'Four Verticals sends four receivers deep. <b>Cover 4</b> has a deep defender for each one. Cover 0 has none, and that\'s a touchdown waiting to happen.'},
-  flood:{name:'Flood',type:'pass',forms:['trips'],tags:['deep'],
-    routes:{X:'dig',Z:'go',Y:'deepout',H:'flat',RB:'block'},reads:['Y','H','X'],readStart:1.6,
-    tip:'Flood stacks three levels on one sideline to overload a zone. <b>Quarters</b> matches it, and a <b>Cover 0</b> blitz gets home before the deep routes develop.'},
-  slants:{name:'Quick Slants',type:'pass',forms:['spread','trips','empty'],tags:['quick'],
-    routes:{X:'slant',Z:'slant',H:'slant',Y:'slant',RB:'block'},reads:['Z','X','H','Y'],readStart:0.7,
-    tip:'Slants come out before any blitz gets home, so there\'s no easy answer. Defenders sitting in the windows, like <b>Cover 4</b> and tight <b>Cover 1</b>, contest them best.'},
-  curlflat:{name:'Curl-Flat',type:'pass',forms:['spread','bunch','empty','trips'],tags:[],
-    routes:{X:'curl',Z:'curl',H:'flat',Y:'sit',RB:'swing'},reads:['X','H','Z','Y','RB'],readStart:1.3,
-    tip:'Curl-Flat stretches one underneath defender between two routes. Tight <b>man coverage</b> (Cover 0/1) sits on both. Cover 3 and Cover 4 give up the flat.'},
-  screen:{name:'RB Screen',type:'pass',forms:['spread','trips','bunch'],tags:['screen'],
-    routes:{X:'go',Z:'go',H:'go',Y:'block',RB:'screen'},reads:['RB'],readStart:1.0,
-    tip:'Screens let the rush in on purpose and dump it behind them. Blitzing (<b>Cover 0</b>) plays right into it. Zones keep eyes on the back.'},
-  pa:{name:'Play-Action Post-Dig',type:'pass',forms:['heavy'],tags:['deep'],pa:true,
-    routes:{X:'post',Z:'dig',Y:'dragLo',F:'flatPA',RB:'block'},reads:['X','Z','Y','F'],readStart:2.0,
-    tip:'Play-action freezes the second level, then shoots a post behind it. A blitz or single-high man gets burned deep. Two-high shells (<b>Cover 2/4</b>) keep a lid on it.'},
-  iz:{name:'Inside Zone',type:'run',forms:['heavy','spread','trips'],tags:['run'],hole:0.8,
-    tip:'Runs attack light boxes. <b>Cover 0</b> and <b>Cover 1</b> put an extra defender near the line. Two-high shells (Cover 2/4) leave fewer to fill the gaps.'},
-  oz:{name:'Outside Zone',type:'run',forms:['heavy','bunch'],tags:['run'],hole:5.5,
-    tip:'Outside zone stretches the edge. A loaded box (<b>Cover 0/1</b>) gets more bodies to the ball. Cover 2 is lightest on the edge.'},
-};
-
-const COVS = {
-  c0:{name:'C0',full:'Cover 0',sub:'Blitz',desc:'<b>Cover 0:</b> six rushers, man coverage everywhere, nobody deep. You get home fast or you give up a touchdown.'},
-  c1:{name:'C1',full:'Cover 1',sub:'Man + FS',desc:'<b>Cover 1:</b> man coverage with you as the deep middle safety. Good against runs, vulnerable to picks and crossers.'},
-  c2:{name:'C2',full:'Cover 2',sub:'2 deep',desc:'<b>Cover 2:</b> two deep halves (you have the right half), five underneath. Corners squat in the flats. Soft between corner and safety.'},
-  c3:{name:'C3',full:'Cover 3',sub:'3 deep',desc:'<b>Cover 3:</b> three deep thirds (you have the middle), four underneath. Solid all-around, stressed by four verticals and floods.'},
-  c4:{name:'C4',full:'Cover 4',sub:'Quarters',desc:'<b>Cover 4:</b> four deep defenders (you have an inside quarter), three underneath. Kills deep shots, gives up the flats and the run.'},
-};
-
-/* ============================== daily generation ============================== */
-function formWeights(sit){
-  if(sit.dist<=3) return {heavy:3,spread:1,bunch:1,trips:0.7,empty:0.4};
-  if(sit.dist>=8) return {empty:1.6,trips:1.6,spread:1.4,bunch:1,heavy:0.3};
-  return {spread:1.6,trips:1.2,bunch:1,heavy:1,empty:0.6};
-}
-function playWeights(formId, sit){
-  const out={}; const short=sit.dist<=3, long=sit.dist>=8;
-  for(const id in PLAYS){const p=PLAYS[id]; if(!p.forms.includes(formId)) continue;
-    const tg=p.tags; let w=1;
-    if(tg.includes('run')) w = short?3.2:long?0.35:1.3;
-    if(tg.includes('quick')) w *= short?1.6:long?0.7:1.2;
-    if(tg.includes('deep')) w *= short?0.5:long?2.2:1;
-    if(tg.includes('screen')) w *= long?1.4:0.7;
-    if(sit.down===1 && tg.includes('run')) w*=1.4;
-    if(sit.ytg<=12 && tg.includes('deep')) w*=0.6;
-    out[id]=w;}
-  let tot=0; for(const k in out) tot+=out[k]; for(const k in out) out[k]/=tot;
-  return out;
-}
-function makeSit(rng, kind){
-  let down, d, ytg;
-  if(kind==='first'){down=1;d=10;ytg=Math.round(55+rng()*20)}
-  else if(kind==='second'){down=2;d=Math.round(4+rng()*6);ytg=Math.round(40+rng()*25)}
-  else if(kind==='long'){down=3;d=Math.round(8+rng()*6);ytg=Math.round(35+rng()*35)}
-  else if(kind==='short'){down=rng()<0.65?3:4;d=Math.round(1+rng()*2);ytg=Math.round(30+rng()*30)}
-  else {down=1+Math.floor(rng()*3);ytg=Math.round(9+rng()*9);d=down===1?10:Math.round(3+rng()*6)}
-  d=Math.min(d,ytg);
-  const q=1+Math.floor(rng()*4), clock=Math.floor(rng()*900);
-  const lead=[-7,-3,0,3,7,10,-10][Math.floor(rng()*7)];
-  return {down,dist:d,ytg,q,clock,lead};
-}
-function makeSnap(seed, kind){
-  const rng=mulberry32(seed);
-  const sit=makeSit(rng,kind);
-  const formId=pickW(rng,formWeights(sit));
-  const playId=pickW(rng,playWeights(formId,sit));
-  return {sit,formId,playId,seed:(seed*31+7)>>>0};
-}
-function genDaily(seed){
-  const kinds=['first','second','long','short','red'];
-  return kinds.map((k,i)=>makeSnap((seed+i*977)>>>0,k));
-}
-
-/* ============================== world setup ============================== */
-function buildPath(r, wps, endY){
-  const side = r.x0 < C-0.1 ? -1 : 1;
-  const pts=[[r.x0,r.y0]];
-  for(const [o,u] of wps) pts.push([clamp(r.x0+side*o,0.8,W-0.8), Math.min(r.y0+u,endY)]);
-  const lens=[0];
-  for(let i=1;i<pts.length;i++) lens.push(lens[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
-  return {pts,lens};
-}
-function posAt(r,t){
-  if(!r.path) return {x:r.x0,y:r.y0};
-  const tt=t-r.start; const {pts,lens}=r.path;
-  if(tt<=0) return {x:pts[0][0],y:pts[0][1]};
-  const d=tt*r.speed;
-  for(let i=1;i<pts.length;i++){
-    if(d<=lens[i]){const f=(d-lens[i-1])/((lens[i]-lens[i-1])||1);
-      return {x:pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,y:pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f};}
-  }
-  const l=pts[pts.length-1]; return {x:l[0],y:l[1]};
-}
-
-function zone(xa,xb,y0,y1,lx,ly,deep){return {x0:Math.min(xa,xb),x1:Math.max(xa,xb),y0,y1,lx,ly,deep:!!deep}}
-
-function makeWorld(snap, covId){
-  const {sit,formId,playId}=snap;
-  const F=FORMS[formId], P=PLAYS[playId];
-  const rng=mulberry32(snap.seed ^ hashStr(covId||'x'));
-  const endY=sit.ytg+9.5;
-  const w={snap,sit,formId,playId,covId,F,P,rng,t:0,phase:'pre',endY,result:null,ball:null,carrier:null,
-           readIdx:0,nextRead:P.readStart||0,thrown:false,trail:[],slowmo:1,eyes:null};
-  // offense eligibles
-  w.recs=F.players.map(p=>{
-    const r={id:p.id,pos:p.pos,x0:p.x,y0:p.y,x:p.x,y:p.y,vx:0,vy:0,speed:SP[p.pos],start:0,path:null,mode:'route',route:null};
-    let rn;
-    if(P.type==='run') rn = p.id==='RB' ? 'RUN' : 'block';
-    else { rn = P.routes[p.id]; if(rn===undefined && p.id==='F') rn=P.routes.H; if(rn===undefined) rn='block'; }
-    r.route=rn;
-    if(rn==='block'){ r.mode='block'; }
-    else if(rn!=='RUN'){ r.path=buildPath(r,ROUTES[rn],endY); if(P.pa && p.id!=='RB') r.start=0.3; }
-    return r;
-  });
-  w.byId={}; for(const r of w.recs) w.byId[r.id]=r;
-  // line
-  w.ol=[-4.4,-2.2,0,2.2,4.4].map(dx=>({x:C+dx,y:-0.7,x0:C+dx,y0:-0.7,vx:0,vy:0}));
-  w.qb={x:C,y:F.qbY,x0:C,y0:F.qbY,vx:0,vy:0};
-  // strong side
-  let L=0,R=0; for(const r of w.recs){ if(r.y0<-3) continue; if(r.x0<C)L++; else R++; }
-  w.strong = R>=L?1:-1;
-  buildDefense(w, covId||'neutral');
-  // protection / pressure
-  const blockers=5+w.recs.filter(r=>r.mode==='block').length;
-  const rushers=w.defs.filter(d=>d.role.type==='rush').length;
-  w.blockers=blockers; w.rushers=rushers;
-  w.sackTime = rushers>blockers ? 1.75+rng()*0.25 : 2.75+0.45*(blockers-rushers)+rng()*0.6;
-  if(P.pa) w.sackTime+=0.5;
-  // run setup
-  if(P.type==='run'){
-    const side = rng()<0.6 ? w.strong : -w.strong;
-    const rb=w.byId.RB;
-    const box=w.defs.filter(d=>d.y<=8.5 && Math.abs(d.x-C)<=9.5).length;
-    const tes=w.recs.filter(r=>r.pos==='TE' && Math.abs(r.x0-C)<7).length;
-    const runBlockers=5+tes;
-    let g=3.4+2.1*(runBlockers+1-box)+gauss(rng)*2.8;
-    if(rng()< (box<=6?0.12:0.06)) g+=12+rng()*25;
-    if(rng()<0.1) g=-1-rng()*2.5;
-    g=Math.round(clamp(g,-3.5,sit.ytg+0.5)*2)/2;
-    w.run={side,g,box,runBlockers};
-    const hx=C+side*P.hole;
-    const wps=[[C+side*1,w.qb.y0-0.3],[hx,-0.3],[hx+side*1.5,Math.min(g, endY)]];
-    rb.path={pts:[[rb.x0,rb.y0],...wps],lens:[0]};
-    for(let i=1;i<rb.path.pts.length;i++){const a=rb.path.pts[i-1],b=rb.path.pts[i];rb.path.lens.push(rb.path.lens[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
-    rb.start=0.15; rb.speed=6.8; rb.mode='run';
-  }
-  return w;
-}
-function gauss(rng){let u=0,v=0;while(!u)u=rng();while(!v)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
-
-function buildDefense(w, cov){
-  const s=w.strong, recs=w.recs;
-  const D=(id,pos,x,y)=>({id,pos,x,y,x0:x,y0:y,vx:0,vy:0,speed:SP[pos],role:{type:'rush'},you:false,lag:0.22,cush:0,ctrl:null});
-  const field=recs.filter(r=>r.y0>-3);
-  const sorted=[...field].sort((a,b)=>a.x0-b.x0);
-  const outL=sorted[0].x0<C?sorted[0]:null, outR=sorted[sorted.length-1].x0>C?sorted[sorted.length-1]:null;
-  const others=field.filter(r=>r!==outL&&r!==outR).sort((a,b)=>Math.abs(b.x0-C)-Math.abs(a.x0-C));
-  const backs=recs.filter(r=>r.y0<=-3);
-  const slotStrong=others.find(r=>Math.sign(r.x0-C)===s);
-  const nbX = slotStrong ? slotStrong.x0 : C+s*9;
-  const defs={
-    DE1:D('DE1','DL',C-4.8,0.9), DT1:D('DT1','DL',C-1.6,0.9), DT2:D('DT2','DL',C+1.6,0.9), DE2:D('DE2','DL',C+4.8,0.9),
-    M:D('M','LB',C-s*2.5,5), W:D('W','LB',C+s*2.5,5),
-    NB:D('NB','NB',nbX,5), CBL:D('CBL','CB',outL?outL.x0:C-18,6.5), CBR:D('CBR','CB',outR?outR.x0:C+18,6.5),
-    SS:D('SS','S',C-11,12.5), FS:D('FS','S',C+11,12.5),
-  };
-  defs.FS.you=true; defs.FS.speed=SP.YOU;
-  const set=(d,x,y)=>{d.x=d.x0=x;d.y=d.y0=y};
-  const zr=(d,z)=>{d.role={type:'zone',z}};
-  if(cov==='neutral'){ w.defs=Object.values(defs); for(const d of w.defs) d.role={type:'none'}; return; }
-  if(cov==='c2'){
-    set(defs.CBL,defs.CBL.x,4.5); set(defs.CBR,defs.CBR.x,4.5);
-    set(defs.SS,C-12,13); set(defs.FS,C+12,13);
-    zr(defs.SS,zone(0,C+2,9,99,C-12,17,1)); zr(defs.FS,zone(C-2,W,9,99,C+12,17,1));
-    zr(defs.CBL,zone(0,C-13,-2,12,C-19,5)); zr(defs.CBR,zone(C+13,W,-2,12,C+19,5));
-    zr(defs.NB,zone(C+s*4,C+s*17,-2,15,C+s*10,9)); zr(defs.W,zone(C-s*4,C-s*17,-2,15,C-s*10,9));
-    zr(defs.M,zone(C-7,C+7,-2,24,C,13)); set(defs.W,C-s*4,5); set(defs.M,C,5.5);
-  } else if(cov==='c3'){
-    set(defs.CBL,defs.CBL.x,7); set(defs.CBR,defs.CBR.x,7);
-    set(defs.FS,C,14); set(defs.SS,C-s*8,7.5);
-    zr(defs.CBL,zone(0,C-8,7,99,C-17,16,1)); zr(defs.CBR,zone(C+8,W,7,99,C+17,16,1));
-    zr(defs.FS,zone(C-10,C+10,8,99,C,18,1));
-    zr(defs.NB,zone(C+s*8,C+s*26.6,-2,13,C+s*14,7)); zr(defs.SS,zone(C-s*8,C-s*26.6,-2,13,C-s*14,7));
-    zr(defs.W,zone(C,C+s*12,-2,14,C+s*5,8)); zr(defs.M,zone(C+s*1,C-s*12,-2,14,C-s*5,8));
-  } else if(cov==='c4'){
-    set(defs.CBL,defs.CBL.x,7); set(defs.CBR,defs.CBR.x,7);
-    set(defs.SS,C-8,10); set(defs.FS,C+8,10);
-    zr(defs.CBL,zone(0,C-11,6,99,C-18,15,1)); zr(defs.SS,zone(C-15,C+1,6,99,C-7,15,1));
-    zr(defs.FS,zone(C-1,C+15,6,99,C+7,15,1)); zr(defs.CBR,zone(C+11,W,6,99,C+18,15,1));
-    zr(defs.NB,zone(C+s*10,C+s*26.6,-2,10,C+s*15,5));
-    zr(defs.W,zone(C,C+s*12,-2,13,C+s*5,7)); zr(defs.M,zone(C+s*1,C-s*15,-2,13,C-s*6,7));
-  } else { // man: c1 / c0
-    const pool = cov==='c1' ? [defs.NB,defs.SS,defs.W,defs.M] : [defs.NB,defs.SS,defs.FS,defs.W,defs.M];
-    const assign=(d,r,cush)=>{
-      d.role={type:'man',r}; d.cush=cush;
-      const inside=r.x0<C?1:-1;
-      set(d, r.x0+inside*0.8, r.y0<-3 ? 4.5 : (r.y0+cush+1.2));
-      if(d.pos==='LB'){d.lag=0.34}
-    };
-    const press = cov==='c0' ? 1.2 : 3.5;
-    if(outL) assign(defs.CBL,outL,press); else set(defs.CBL,C-17,7);
-    if(outR) assign(defs.CBR,outR,press); else set(defs.CBR,C+17,7);
-    const targets=[...others,...backs];
-    const used=new Set();
-    // cover outside CBs with no receiver: give them the next slot on that side
-    for(const cb of [defs.CBL,defs.CBR]){ if(cb.role.type==='man') continue; const side=cb===defs.CBL?-1:1;
-      const r=targets.find(t=>!used.has(t)&&Math.sign(t.x0-C)===side&&t.y0>-3); if(r){used.add(r);assign(cb,r,press)} }
-    for(const r of targets){ if(used.has(r)) continue;
-      const d = r.y0<=-3 ? (pool.find(p=>p.role.type==='rush'&&p.pos==='LB')||pool.find(p=>p.role.type==='rush'))
-                         : (pool.find(p=>p.role.type==='rush'&&p.pos!=='LB')||pool.find(p=>p.role.type==='rush'));
-      if(!d) break; used.add(r); assign(d,r,press+0.5);
-    }
-    if(cov==='c1'){
-      set(defs.FS,C,15); zr(defs.FS,zone(C-20,C+20,9,99,C,17,1));
-      for(const d of pool){ if(d.role.type==='rush'){ zr(d,zone(C-9,C+9,-2,12,C,7)); set(d,C+(d.id==='M'?-2:2),5); } }
-    } else {
-      for(const d of pool){ if(d.role.type==='rush'){ set(d,C+(d.id==='M'?-1.5:1.5),2.2); } }
-    }
-    // blocking receiver: his man defender blitzes (or robs in c1)
-    if(cov==='c0' && w.playId==='screen') for(const d of pool) if(d.role.type==='man'&&d.role.r.id==='RB') d.role={type:'rush'};
-    for(const d of [defs.CBL,defs.CBR,...pool]) if(d.role.type==='man' && d.role.r.mode==='block'){
-      if(cov==='c1' && d.pos!=='CB') { zr(d,zone(C-9,C+9,-2,12,C,7)); } else d.role={type:'rush'};
-    }
-  }
-  w.defs=Object.values(defs);
-  for(const d of w.defs){ d.sx=d.x; d.sy=d.y; }
-  // PA: second level freezes on the fake
-  if(w.P.pa) for(const d of w.defs){ if(d.role.type==='zone'&&!d.role.z.deep) d.freeze=0.85; if(d.role.type==='man') d.lag+=0.2; }
-}
-
-/* ============================== simulation ============================== */
-function steer(d,tx,ty,sp,dt,k=9){
-  const dx=tx-d.x, dy=ty-d.y, dd=Math.hypot(dx,dy);
-  const want=Math.min(sp,dd*5);
-  const dvx=dd>1e-6?dx/dd*want:0, dvy=dd>1e-6?dy/dd*want:0;
-  const a=Math.min(1,dt*k);
-  d.vx+=(dvx-d.vx)*a; d.vy+=(dvy-d.vy)*a;
-  const v=Math.hypot(d.vx,d.vy); if(v>sp){d.vx*=sp/v;d.vy*=sp/v}
-  d.x+=d.vx*dt; d.y+=d.vy*dt;
-}
-function recVel(r,t){const a=posAt(r,t),b=posAt(r,t+0.05);return {x:(b.x-a.x)/0.05,y:(b.y-a.y)/0.05}}
-function inZone(p,z,pad){return p.x>=z.x0-pad&&p.x<=z.x1+pad&&p.y>=z.y0-pad&&p.y<=z.y1+pad}
-
-function defTarget(w,d,t){
-  const role=d.role;
-  if(role.type==='man'){
-    const r=role.r;
-    if(r.mode!=='route') return {x:w.qb.x,y:w.qb.y+1};
-    const p0=posAt(r,t-d.lag), v0=recVel(r,t-d.lag-0.05);
-    const p={x:p0.x+v0.x*d.lag*0.9,y:p0.y+v0.y*d.lag*0.9};
-    const cush=Math.max(0,d.cush-t*2.2);
-    const inside=r.x0<C?1:-1;
-    return {x:p.x+inside*0.6,y:p.y+cush};
-  }
-  if(role.type==='zone'){
-    const z=role.z;
-    if(d.freeze && t<d.freeze) return {x:d.sx,y:d.sy-1.2};
-    if(t<0.25) return {x:d.x,y:d.y};
-    const lagZ = z.deep ? 0.45 : 0.2;
-    let best=null,bs=-1e9;
-    for(const r of w.recs){ if(r.mode!=='route') continue; const p=posAt(r,t-lagZ);
-      if(!inZone(p,z,1.5)) continue;
-      let sc = z.deep ? p.y : -Math.hypot(p.x-d.x,p.y-d.y);
-      if(d.zt===r) sc+=2;
-      if(sc>bs){bs=sc;best=r}}
-    d.zt=best;
-    if(!best) return {x:z.lx,y:Math.min(z.ly,w.endY-1)};
-    const p=posAt(best,t-lagZ);
-    if(z.deep){
-      let second=null; for(const r of w.recs){ if(r===best||r.mode!=='route') continue; const q=posAt(r,t-lagZ); if(inZone(q,z,1.5)&&q.y>8&&(!second||q.y>second.y)) second=q; }
-      if(second&&p.y>8) return {x:clamp((p.x+second.x)/2,z.x0,z.x1),y:Math.min(Math.max(Math.max(p.y,second.y)+2+3,z.ly*0.85),w.endY-0.5)};
-    }
-    if(z.deep){ const v=recVel(best,t-lagZ); return {x:clamp(p.x+v.x*0.3,z.x0,z.x1),y:Math.min(Math.max(p.y+3+Math.max(0,v.y)*0.45,z.ly*0.85),w.endY-0.5)}; }
-    const v=recVel(best,t-lagZ);
-    return {x:clamp(p.x+v.x*0.3,z.x0,z.x1),y:clamp(p.y+0.6,z.y0,z.y1)};
-  }
-  if(role.type==='rush'){
-    const f=clamp(t/w.sackTime,0,1);
-    return {x:d.sx+(w.qb.x-d.sx)*f,y:d.sy+(w.qb.y+0.6-d.sy)*f};
-  }
-  return {x:d.x,y:d.y};
-}
-
-function youTarget(w,d,t){
-  const c=d.ctrl;
-  if(c.type==='pt') return {x:c.x,y:c.y};
-  const r=c.r;
-  if(r===w.carrier) return {x:r.x+r.vx*0.25,y:r.y+r.vy*0.25};
-  if(r.mode!=='route') return {x:r.x,y:r.y};
-  const p=posAt(r,t+0.35); return {x:p.x,y:p.y};
-}
-
-function step(w,dt){
-  if(w.phase==='pre'||w.phase==='done') return;
-  w.t+=dt; const t=w.t, P=w.P;
-  // offense eligibles
-  for(const r of w.recs){
-    if(r===w.carrier) continue;
-    if(r.mode==='route'||r.mode==='run'){ const p=posAt(r,t); r.vx=(p.x-r.x)/dt; r.vy=(p.y-r.y)/dt; r.x=p.x; r.y=p.y; }
-    else if(r.mode==='block'){ steer(r,r.x0,r.y0-(r.pos==='RB'?0:0.6),3,dt); }
-  }
-  // qb
-  if(P.type==='pass'&&!w.thrown){
-    if(P.pa){ if(t<0.6) steer(w.qb,C+0.8,w.qb.y0-0.5,3,dt); else steer(w.qb,C,w.qb.y0-2.5,4,dt); }
-    else steer(w.qb,C,w.qb.y0-1.6,4,dt);
-  } else if(P.type==='run'){ steer(w.qb,C-(w.run.side)*1.5,w.qb.y0-1,3,dt); }
-  // ol
-  for(const o of w.ol) steer(o,o.x0,o.y0-(P.type==='pass'?1.2:-0.8),2.5,dt);
-
-  if(P.type==='run') stepRun(w,dt);
-  else if(w.phase==='live') stepPass(w,dt);
-  else if(w.phase==='air') stepAir(w,dt);
-  else if(w.phase==='yac') stepCarrier(w,dt);
-}
-
-function moveDefs(w,dt,targetFn){
-  const t=w.t;
-  for(const d of w.defs){
-    let tg, sp=d.speed;
-    if(d.you&&d.ctrl){ tg=youTarget(w,d,t); }
-    else tg=targetFn(d);
-    if(!tg) continue;
-    if(d.role.type==='man'&&!d.ctrl&&w.phase==='live'){
-      for(const o of w.recs){ if(o!==d.role.r&&o.mode==='route'&&o.y<7&&d.y<8&&Math.hypot(o.x-d.x,o.y-d.y)<2.0){sp*=0.3;break;} }
-    }
-    if(d.slow) sp*=d.slow;
-    steer(d,tg.x,tg.y,sp,dt);
-    d.x=clamp(d.x,0.3,W-0.3);
-  }
-}
-
-function windowSep(w,r,t){
-  let cp=posAt(r,t+0.5), f=0.5;
-  for(let i=0;i<2;i++){ f=Math.hypot(cp.x-w.qb.x,cp.y-w.qb.y)/BALL_SPEED+0.12; cp=posAt(r,t+f); }
-  let sep=1e9;
-  for(const d of w.defs){ if(d.role.type==='rush'&&!d.you) continue;
-    const s1=Math.hypot(d.x-cp.x,d.y-cp.y)-d.speed*Math.max(0,f-0.3)*0.7;
-    const s2=Math.hypot(d.x+d.vx*f-cp.x,d.y+d.vy*f-cp.y)-0.6;
-    const s=Math.min(s1,s2); if(s<sep) sep=s; }
-  return {sep,cp,f};
-}
-
-function stepPass(w,dt){
-  const t=w.t,P=w.P;
-  moveDefs(w,dt,d=>defTarget(w,d,t));
-  const reads=P.reads;
-  const cur=w.byId[reads[Math.min(w.readIdx,reads.length-1)]];
-  w.eyes=t>0.35?cur:null;
-  if(t>=w.nextRead){
-    if(w.readIdx<reads.length){
-      const last=w.readIdx===reads.length-1;
-      const thr = w.playId==='screen'||reads.length===1 ? -99 : last ? 0.5 : 1.3;
-      // the current read, plus any earlier read that has come open since
-      let best=null,bs=-1e9;
-      for(let i=0;i<=w.readIdx;i++){ const r=w.byId[reads[i]]; const ws=windowSep(w,r,t); const sc=ws.sep-(i<w.readIdx?0.4:0); if(sc>bs){bs=sc;best={r,ws}} }
-      if(bs>=thr) return throwTo(w,best.r,best.ws);
-      w.readIdx++; w.nextRead=t+0.42;
-      if(w.readIdx>=reads.length) w.nextRead=t+0.3;
-    } else {
-      let best=null,bs=-1e9;
-      for(const id of reads){const r=w.byId[id]; const ws=windowSep(w,r,t); if(ws.sep>bs){bs=ws.sep;best={r,ws}}}
-      if(bs>=0.7) return throwTo(w,best.r,best.ws);
-      w.nextRead=t+0.3;
-    }
-  }
-  if(t>=w.sackTime){
-    if(w.rng()<0.72) return finish(w,{kind:'sack',yards:Math.round(w.qb.y-0.5)});
-    return finish(w,{kind:'inc',text:'throwaway'});
-  }
-}
-
-function throwTo(w,r,ws){
-  w.thrown=true; w.phase='air'; w.eyes=null;
-  w.ball={x0:w.qb.x,y0:w.qb.y,cp:ws.cp,t0:w.t,t1:w.t+ws.f,r};
-  for(const d of w.defs) d.breakAt = w.t+0.15+w.rng()*0.15;
-}
-
-function stepAir(w,dt){
-  const t=w.t,b=w.ball;
-  moveDefs(w,dt,d=>{
-    if(d.role.type==='rush') return w.P.tags.includes('screen')?{x:d.x,y:d.y}:{x:w.qb.x,y:w.qb.y};
-    const dd=Math.hypot(d.x-b.cp.x,d.y-b.cp.y);
-    if(t>=d.breakAt && dd<9) return b.cp;
-    return defTarget(w,d,t);
-  });
-  if(t>=b.t1) resolveCatch(w);
-}
-
-function resolveCatch(w){
-  const b=w.ball, r=b.r, cp={x:r.x,y:r.y};
-  const you=w.defs.find(d=>d.you);
-  const dy=Math.hypot(you.x-cp.x,you.y-cp.y);
-  if(you.ctrl){
-    if(dy<=0.95) return finish(w,{kind:'int',byYou:true,r});
-    if(dy<=1.75) return finish(w,{kind:'pbu',byYou:true,r});
-  }
-  let nd=null,ndd=1e9;
-  for(const d of w.defs){ if((d.you&&d.ctrl)||d.role.type==='rush') continue; const x=Math.hypot(d.x-cp.x,d.y-cp.y); if(x<ndd){ndd=x;nd=d} }
-  const rr=w.rng();
-  if(ndd<=0.8){ if(rr<0.18) return finish(w,{kind:'int',by:nd,r}); if(rr<0.8) return finish(w,{kind:'pbu',by:nd,r}); }
-  else if(ndd<=1.5){ if(rr<0.42) return finish(w,{kind:'pbu',by:nd,r}); }
-  else if(ndd<=2.2){ if(rr<0.2) return finish(w,{kind:'pbu',by:nd,r}); }
-  if(w.rng()<0.04) return finish(w,{kind:'inc',text:'drop',r});
-  // catch
-  if(r.y>=w.sit.ytg) return finish(w,{kind:'catch',yards:w.sit.ytg,r,td:true});
-  w.carrier=r; r.mode='carrier'; w.phase='yac'; w.catchT=w.t; w.ball=null;
-  const v=recVel(r,w.t-0.05); r.vx=v.x; r.vy=v.y;
-  for(const d of w.defs) d.slow = (w.P.tags.includes('screen') && !d.ctrl) ? (d.role.type==='rush'?0.1:0.45) : (d.ctrl?1:1.08);
-}
-
-function stepCarrier(w,dt){
-  const r=w.carrier,t=w.t;
-  let nd=null,ndd=1e9; for(const d of w.defs){const x=Math.hypot(d.x-r.x,d.y-r.y); if(x<ndd){ndd=x;nd=d}}
-  let dx=0; if(nd&&ndd<7) dx=clamp(r.x-nd.x,-1,1)*2.2;
-  steer(r,r.x+dx,r.y+5,r.speed*0.8,dt,6);
-  if(w.P.tags.includes('screen') && t-w.catchT>1.4) for(const d of w.defs) if(!d.ctrl) d.slow=d.role.type==='rush'?0.5:0.95;
-  moveDefs(w,dt,d=>{ const dd=Math.hypot(d.x-r.x,d.y-r.y); const k=Math.min(0.9,dd/d.speed); return {x:r.x+r.vx*k,y:r.y+r.vy*k}; });
-  for(const d of w.defs){ if(Math.hypot(d.x-r.x,d.y-r.y)<0.95) return finish(w,{kind:'catch',yards:r.y,r,tackler:d}); }
-  if(r.y>=w.sit.ytg) return finish(w,{kind:'catch',yards:w.sit.ytg,r,td:true});
-  if(r.x<0.4||r.x>W-0.4) return finish(w,{kind:'catch',yards:r.y,r,oob:true});
-  if(t-w.catchT>7) return finish(w,{kind:'catch',yards:r.y,r});
-}
-
-function stepRun(w,dt){
-  const t=w.t, rb=w.byId.RB, g=w.run.g;
-  const tp={x:rb.path.pts[rb.path.pts.length-1][0], y:Math.min(g,w.endY)+0.6};
-  moveDefs(w,dt,d=>{
-    if(d.pos==='DL') return {x:d.sx+(rb.x>d.sx?0.6:-0.6),y:0.2};
-    if(t<0.45) return defTarget(w,d,t);
-    if(rb.y>tp.y-1) { const k=Math.min(0.8,Math.hypot(d.x-rb.x,d.y-rb.y)/d.speed); return {x:rb.x+rb.vx*k,y:rb.y+rb.vy*k}; }
-    return tp;
-  });
-  for(const d of w.defs) if(!d.you&&d.pos!=='DL') d.slow=0.8;
-  w.eyes=null;
-  if(t>0.5){
-    const you=w.defs.find(d=>d.you);
-    if(rb.y>-1 && Math.hypot(you.x-rb.x,you.y-rb.y)<1.0) return finish(w,{kind:'run',yards:rb.y,tackler:you,byYou:true});
-  }
-  const end=rb.path.pts[rb.path.pts.length-1];
-  if(Math.hypot(rb.x-end[0],rb.y-end[1])<0.05 && t>0.5){
-    if(g>=w.sit.ytg) return finish(w,{kind:'run',yards:w.sit.ytg,td:true});
-    return finish(w,{kind:'run',yards:g});
-  }
-}
-
-function finish(w,res){
-  res.yards = res.yards===undefined ? 0 : Math.round(res.yards);
-  if(res.kind==='catch'||res.kind==='run'){ if(res.yards>=w.sit.ytg){res.td=true;res.yards=w.sit.ytg} }
-  w.result=res; w.phase='done';
-}
-
-function grade(res,sit){
-  if(res.kind==='int') return 100;
-  if(res.kind==='sack') return 90;
-  if(res.kind==='pbu') return res.byYou?88:75;
-  if(res.kind==='inc') return 70;
-  const g=res.yards;
-  if(res.td) return 0;
-  if(g>=sit.dist) return clamp(Math.round(40-1.6*(g-sit.dist)),5,40);
-  let sc = g<=0 ? 88 : 60+Math.round(25*(1-g/sit.dist));
-  if(sit.down>=3) sc+=10;
-  return Math.min(sc,95);
-}
-
-// headless helper used by the tuning harness
-function simulate(snap,covId,dtStep=1/60){
-  const w=makeWorld(snap,covId); w.phase='live';
-  let n=0; while(w.phase!=='done'&&n<60*20){ step(w,dtStep); n++; }
-  return {res:w.result,score:grade(w.result,snap.sit),thrownTo:w.ball?w.ball.r.id:(w.result.r?w.result.r.id:null)};
-}
-
-/* ============================== rendering ============================== */
-const cv=document.getElementById('field'), ctx=cv.getContext('2d');
-let S=8, CW=400, CH=300, camB=-9;
-function resize(){
-  const wrap=document.getElementById('fieldWrap');
-  CW=wrap.clientWidth; S=CW/W; CH=Math.round(VIEW_H*S);
-  const dpr=window.devicePixelRatio||1;
-  cv.width=Math.round(CW*dpr); cv.height=Math.round(CH*dpr); cv.style.height=CH+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-const sx=x=>x*S, sy=y=>(camB+VIEW_H-y)*S;
-
-function yardLabel(sit,y){ const fromGoal=Math.round(sit.ytg-y); return fromGoal>50?100-fromGoal:fromGoal; }
-
-function draw(w){
-  const sit=w.sit;
-  // camera
-  let target=-9;
-  const focus=w.carrier||(w.P.type==='run'&&w.phase!=='pre'?w.byId.RB:null)||(w.ball?{y:w.ball.cp.y}:null);
-  if(focus) target=Math.max(-9,focus.y-24);
-  camB+= (target-camB)*0.08;
-  ctx.clearRect(0,0,CW,CH);
-  // grass stripes by absolute 5-yard bands
-  for(let y=Math.floor(camB)-1;y<camB+VIEW_H+1;y++){
-    const abs=Math.floor((sit.ytg-y)/5);
-    ctx.fillStyle = abs%2===0 ? '#1f6131' : '#1b5a2d';
-    ctx.fillRect(0,sy(y+1),CW,S+1);
-  }
-  // end zone
-  if(sit.ytg<camB+VIEW_H){
-    ctx.fillStyle='#14361f'; ctx.fillRect(0,sy(sit.ytg+10),CW,10*S);
-    ctx.save(); ctx.fillStyle='rgba(245,241,232,0.18)'; ctx.font=`${Math.round(S*3.4)}px Anton, sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText('END ZONE',CW/2,sy(sit.ytg+5)); ctx.restore();
-  }
-  // yard lines
-  ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=1;
-  ctx.font=`${Math.round(S*2)}px 'Barlow Condensed', sans-serif`; ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  for(let k=0;k<40;k++){
-    const yy=sit.ytg-5*k;
-    if(yy>camB+VIEW_H+1) continue; if(yy<camB-1) break;
-    const ten=(5*k)%10===0;
-    ctx.globalAlpha=ten?0.7:0.4;
-    ctx.beginPath(); ctx.moveTo(0,sy(yy)); ctx.lineTo(CW,sy(yy)); ctx.stroke();
-    const lab=yardLabel(sit,yy);
-    if(ten && lab>0){ ctx.globalAlpha=0.45; ctx.fillText(String(lab),sx(5),sy(yy)); ctx.fillText(String(lab),sx(W-5),sy(yy)); }
-    ctx.globalAlpha=1;
-  }
-  // goal line
-  if(sit.ytg<camB+VIEW_H){ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,sy(sit.ytg));ctx.lineTo(CW,sy(sit.ytg));ctx.stroke();}
-  // hash marks
-  ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1;
-  for(let y=Math.floor(camB);y<camB+VIEW_H;y++){ if(y>sit.ytg) break; for(const hx of [C-3.1,C+3.1,1,W-1]){ctx.beginPath();ctx.moveTo(sx(hx-0.5),sy(y));ctx.lineTo(sx(hx+0.5),sy(y));ctx.stroke();} }
-  // LOS + line to gain
-  ctx.lineWidth=2.5; ctx.strokeStyle='rgba(80,150,255,0.9)'; ctx.beginPath(); ctx.moveTo(0,sy(0)); ctx.lineTo(CW,sy(0)); ctx.stroke();
-  if(sit.dist<sit.ytg){ ctx.strokeStyle='rgba(242,194,48,0.95)'; ctx.beginPath(); ctx.moveTo(0,sy(sit.dist)); ctx.lineTo(CW,sy(sit.dist)); ctx.stroke(); }
-
-  // zones for YOU (pre-snap and live): faint highlight of assignment
-  const you=w.defs.find(d=>d.you);
-  if(w.covId && you.role.type==='zone' && (w.phase==='pre'||w.t<1.2)){
-    const z=you.role.z; ctx.fillStyle='rgba(242,194,48,0.10)';
-    const top=Math.min(z.y1,camB+VIEW_H), bot=Math.max(z.y0,0);
-    ctx.fillRect(sx(z.x0),sy(top),(z.x1-z.x0)*S,(top-bot)*S);
-  }
-  if(w.covId && you.role.type==='man' && w.phase==='pre'){
-    const r=you.role.r; ctx.strokeStyle='rgba(242,194,48,0.6)'; ctx.setLineDash([4,4]); ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.moveTo(sx(you.x),sy(you.y)); ctx.lineTo(sx(r.x),sy(r.y)); ctx.stroke(); ctx.setLineDash([]);
-  }
-  // route trails
-  if(w.phase!=='pre'){
-    ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,255,255,0.28)';
-    for(const r of w.recs){ if(!r.path||r.mode==='block') continue;
-      ctx.beginPath(); const tEnd=r===w.carrier?w.catchT:w.t; let first=true;
-      for(let tt=0;tt<=tEnd;tt+=0.08){const p=posAt(r,tt); if(first){ctx.moveTo(sx(p.x),sy(p.y));first=false}else ctx.lineTo(sx(p.x),sy(p.y));}
-      ctx.stroke(); }
-  }
-  // QB eyes
-  if(w.eyes && w.phase==='live'){
-    ctx.strokeStyle='rgba(242,194,48,0.55)'; ctx.lineWidth=2; ctx.setLineDash([2,5]);
-    ctx.beginPath(); ctx.moveTo(sx(w.qb.x),sy(w.qb.y)); ctx.lineTo(sx(w.eyes.x),sy(w.eyes.y)); ctx.stroke(); ctx.setLineDash([]);
-  }
-  // you ctrl target
-  if(you.ctrl && w.phase!=='done'){
-    const tg = you.ctrl.type==='pt'?you.ctrl:you.ctrl.r;
-    ctx.strokeStyle='rgba(242,194,48,0.9)'; ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.arc(sx(tg.x),sy(tg.y),S*0.6,0,Math.PI*2); ctx.stroke();
-  }
-  // ball target ring
-  if(w.ball){ const b=w.ball; const pulse=0.5+0.5*Math.sin(w.t*18);
-    ctx.strokeStyle=`rgba(255,255,255,${0.6+0.4*pulse})`; ctx.lineWidth=2.5;
-    ctx.beginPath(); ctx.arc(sx(b.cp.x),sy(b.cp.y),S*1.3,0,Math.PI*2); ctx.stroke();
-  }
-  // linemen
-  const R=Math.max(5.5,S*0.95);
-  for(const o of w.ol) drawSquare(o.x,o.y,'#d8d4cc');
-  // offense
-  drawDot(w.qb.x,w.qb.y,'#f5f1e8','#111','QB',R);
-  for(const r of w.recs) drawDot(r.x,r.y,r===w.carrier?'#ffffff':'#f5f1e8','#111',r.id==='RB'?'RB':r.id,R, r===w.carrier);
-  // defense
-  for(const d of w.defs){
-    if(d.you) continue;
-    drawDot(d.x,d.y,'#e2432b','#fff',labelFor(d),R);
-  }
-  drawDot(you.x,you.y,'#f2c230','#111','YOU',R*1.15,true);
-  // ball
-  if(w.ball){ const b=w.ball; const f=clamp((w.t-b.t0)/(b.t1-b.t0),0,1);
-    const x=b.x0+(b.cp.x-b.x0)*f, y=b.y0+(b.cp.y-b.y0)*f, h=Math.sin(Math.PI*f)*Math.min(4,(b.t1-b.t0)*3);
-    ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(sx(x),sy(y),S*0.45,S*0.25,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#8a4b1f'; ctx.strokeStyle='#fff'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.ellipse(sx(x),sy(y+h),S*0.55,S*0.36,-0.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
-  }
-}
-function labelFor(d){return {DE1:'',DT1:'',DT2:'',DE2:'',M:'LB',W:'LB',NB:'NB',CBL:'CB',CBR:'CB',SS:'S',FS:'S'}[d.id]}
-function drawDot(x,y,fill,txt,label,R,ring){
-  ctx.beginPath(); ctx.arc(sx(x),sy(y),R,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill();
-  ctx.lineWidth=ring?2.5:1; ctx.strokeStyle=ring?'#111':'rgba(0,0,0,0.5)'; ctx.stroke();
-  if(label){ ctx.fillStyle=txt; ctx.font=`700 ${Math.round(R*(label.length>2?0.85:1.05))}px 'Barlow Condensed', sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label,sx(x),sy(y)+0.5); }
-}
-function drawSquare(x,y,fill){const r=Math.max(4,S*0.75); ctx.fillStyle=fill; ctx.fillRect(sx(x)-r,sy(y)-r,r*2,r*2); ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.strokeRect(sx(x)-r,sy(y)-r,r*2,r*2);}
-
-/* ============================== game flow / UI ============================== */
-const $=id=>document.getElementById(id);
-const today=etDateStr(), dayNo=dayNumber(today);
-const STORE='lockdown:'+today;
-let mode='daily', daily=genDaily(hashStr('lockdown-'+today)), idx=0, results=[], W0=null, chosen=null, practiceN=0;
-let rafLast=0, running=false;
-
-function load(){ try{const s=JSON.parse(localStorage.getItem(STORE)||'null'); if(s&&Array.isArray(s.results)){results=s.results; idx=results.length;}}catch(e){} }
-function save(){ if(mode!=='daily') return; try{localStorage.setItem(STORE,JSON.stringify({results}))}catch(e){} }
-
-function currentSnap(){
-  if(mode==='daily') return daily[idx];
-  const seed=(Math.random()*2**32)>>>0; const kinds=['first','second','long','short','red'];
-  return makeSnap(seed,kinds[Math.floor(Math.random()*kinds.length)]);
-}
-function ord(n){return ['','1st','2nd','3rd','4th'][n]}
-function clockStr(c){return Math.floor(c/60)+':'+String(c%60).padStart(2,'0')}
-function sitHTML(sit){
-  const field = sit.ytg>50 ? 'OWN '+(100-sit.ytg) : sit.ytg===50 ? 'MIDFIELD' : 'YOUR '+sit.ytg;
-  const dd = sit.dist>=sit.ytg ? `${ord(sit.down)} &amp; GOAL` : `${ord(sit.down)} &amp; ${sit.dist}`;
-  const score = sit.lead===0?'Tied':sit.lead>0?`You lead by ${sit.lead}`:`You trail by ${-sit.lead}`;
-  return `<span class="dd">${dd}</span><span class="meta">Ball at ${field}<br>Q${sit.q} ${clockStr(sit.clock)} · ${score}</span>`;
-}
-function scoutHTML(snap){
-  const pw=playWeights(snap.formId,snap.sit);
-  const top=Object.entries(pw).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  const ddKind = snap.sit.dist<=3?'short yardage':snap.sit.dist>=8?'long yardage':'medium yardage';
-  return `<div class="label">Scouting report</div><div class="scout">From <b>${FORMS[snap.formId].name}</b> on ${ddKind}, they've called: `+
-    top.map(([id,p])=>`${PLAYS[id].name} <b>${Math.round(p*100)}%</b>`).join(' · ')+`</div>`;
-}
-function renderDots(){
-  const el=$('dots'); el.innerHTML='';
-  if(mode!=='daily'){ el.innerHTML='<span class="pill">PRACTICE</span>'; return; }
-  for(let i=0;i<5;i++){ const d=document.createElement('div'); d.className='dot';
-    if(results[i]) d.classList.add(results[i].score>=80?'g':results[i].score>=50?'y':'r'); else if(i===idx) d.classList.add('cur');
-    el.appendChild(d); }
-  const tot=results.reduce((a,r)=>a+r.score,0);
-  $('totalPill').innerHTML=`<b>${tot}</b>/${results.length*100||0}`;
-}
-
-function startSnap(){
-  if(mode==='daily'&&idx>=5) return showSummary();
-  const snap=currentSnap(); W0=makeWorld(snap,null); chosen=null; camB=-9;
-  $('sit').innerHTML=sitHTML(snap.sit);
-  renderDots(); setBanner('');
-  const p=$('panel');
-  p.innerHTML = scoutHTML(snap) +
-    `<div class="label">Your call</div><div class="covs">`+
-    Object.entries(COVS).map(([id,c])=>`<button class="cov" data-cov="${id}"><span class="n">${c.name}</span><span class="s">${c.sub}</span></button>`).join('')+
-    `</div><div class="covdesc" id="covdesc">Pick a coverage. Your gold safety lines up where the call puts him.</div>
-    <button class="btn" id="snapBtn" disabled>SNAP IT</button>`;
-  p.querySelectorAll('.cov').forEach(b=>b.onclick=()=>chooseCov(b.dataset.cov));
-  $('snapBtn').onclick=snapIt;
-  draw(W0);
-}
-function chooseCov(id){
-  chosen=id; const snap=W0.snap; W0=makeWorld(snap,id);
-  document.querySelectorAll('.cov').forEach(b=>b.classList.toggle('sel',b.dataset.cov===id));
-  $('covdesc').innerHTML=COVS[id].desc; $('snapBtn').disabled=false; draw(W0);
-}
-function snapIt(){
-  if(!chosen) return;
-  W0.phase='live';
-  $('panel').innerHTML=`<div class="hint"><b>Tap the field</b> to move your safety. <b>Tap a receiver</b> to jump his route.<br>Watch the yellow line. That's who the QB is reading.</div>`;
-  running=true; rafLast=performance.now(); requestAnimationFrame(loop);
-}
-function loop(now){
-  if(!running) return;
-  let dt=Math.min(0.05,(now-rafLast)/1000); rafLast=now;
-  const speed = W0.phase==='air' ? 0.55 : 0.8;
-  let sim=dt*speed; while(sim>0 && W0.phase!=='done'){ const h=Math.min(1/120,sim); step(W0,h); sim-=h; }
-  draw(W0);
-  if(W0.phase==='done'){ running=false; onResult(); return; }
-  requestAnimationFrame(loop);
-}
-function setBanner(txt,color){ const b=$('banner'); b.textContent=txt; b.style.color=color||'#fff'; b.classList.toggle('on',!!txt); }
-
-const NAMES={X:'the X receiver',Z:'the Z receiver',H:'the slot',Y:'the tight end',F:'the second tight end',RB:'the running back'};
-function recName(w,r){ if(!r) return 'the receiver'; if(r.id==='Y'&&r.pos==='WR') return 'the slot'; return NAMES[r.id]||r.id; }
-function describe(w){
-  const res=w.result, sit=w.sit;
-  let head='', color='#fff', detail='';
-  const g=res.yards, yds=Math.abs(g)===1?'yard':'yards';
-  if(res.kind==='int'){ head=res.byYou?'PICKED OFF!':'INTERCEPTED!'; color='#3fbf6f'; detail= res.byYou?`You jumped ${recName(w,res.r)} and took it away.`:`Your defense picked off the pass to ${recName(w,res.r)}.`; }
-  else if(res.kind==='pbu'){ head=res.byYou?'BROKEN UP':'INCOMPLETE'; color='#3fbf6f'; detail=res.byYou?`You got a hand on the throw to ${recName(w,res.r)}.`:`A teammate broke up the throw to ${recName(w,res.r)}.`; }
-  else if(res.kind==='inc'){ head='INCOMPLETE'; color='#3fbf6f'; detail= res.text==='drop'?`${cap(recName(w,res.r))} dropped it.`:'No one open. The QB threw it away.'; }
-  else if(res.kind==='sack'){ head='SACK!'; color='#3fbf6f'; detail=`The rush got home for a loss of ${-g} ${yds}.`; }
-  else {
-    const who = res.kind==='run' ? 'Run' : `Complete to ${recName(w,res.r)}`;
-    if(res.td){ head='TOUCHDOWN'; color='#e2432b'; detail=`${who}. Into the end zone.`; }
-    else if(g>=sit.dist){ head= sit.down===4?'CONVERTED':'FIRST DOWN'; color='#e2432b'; detail=`${who} for ${g} ${yds}.`; }
-    else { head = sit.down===4?'TURNOVER ON DOWNS':sit.down===3?'GET OFF THE FIELD':'STOPPED'; color= '#3fbf6f';
-      detail = g<=0 ? `${who}, stuffed for ${g===0?'no gain':'a loss of '+(-g)}.` : `${who} for ${g} ${yds}, short of the sticks.`; }
-    if(res.tackler&&res.tackler.you&&!res.td) detail+=' You made the tackle.';
-  }
-  return {head,color,detail};
-}
-const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-function emojiFor(res,score){ if(res.kind==='int') return '🔒'; if(res.kind==='sack') return '💥'; return score>=80?'🟩':score>=50?'🟨':'🟥'; }
-
-function onResult(){
-  const w=W0, res=w.result, score=grade(res,w.sit), d=describe(w);
-  setBanner(d.head,d.color);
-  const rec={score,emoji:emojiFor(res,score),line:`${COVS[w.covId].full} vs ${PLAYS[w.playId].name}: ${d.head.toLowerCase()}`};
-  if(mode==='daily'){ results.push(rec); idx++; save(); }
-  else { practiceN++; results.push(rec); }
-  renderDots();
-  const last = mode==='daily'&&idx>=5;
-  $('panel').innerHTML=`<div class="res-row"><div><div class="label">Snap result</div><div class="res-head" style="color:${d.color}">${d.head}</div></div>
-    <div class="res-score">+${score}<small>of 100</small></div></div>
-    <div class="res-detail">${d.detail}</div>
-    <div class="tip">Their call: <b>${PLAYS[w.playId].name}</b> from ${FORMS[w.formId].name}. You called <b>${COVS[w.covId].full}</b>.<br>${PLAYS[w.playId].tip}</div>
-    <button class="btn" id="nextBtn">${last?'SEE YOUR DAY':'NEXT SNAP'}</button>
-    ${mode==='practice'?'<button class="btn ghost" id="backBtn">Back to today’s results</button>':''}`;
-  $('nextBtn').onclick=()=>{ setBanner(''); startSnap(); };
-  if($('backBtn')) $('backBtn').onclick=exitPractice;
-}
-
-function rankFor(t){ return t>=440?'SHUTDOWN UNIT':t>=380?'PRO BOWL DEFENSE':t>=300?'STARTER':t>=200?'BACKUP':'PRACTICE SQUAD'; }
-function shareText(){
-  const tot=results.reduce((a,r)=>a+r.score,0);
-  return `LOCKDOWN #${dayNo} 🔒 ${tot}/500\n${results.map(r=>r.emoji).join('')}\n17-0.football/lockdown`;
-}
-function showSummary(){
-  mode='daily'; running=false;
-  const tot=results.reduce((a,r)=>a+r.score,0);
-  renderDots();
-  $('sit').innerHTML=`<span class="dd">DAY ${dayNo}</span><span class="meta">Same five snaps for everyone<br>New snaps at midnight ET</span>`;
-  W0=makeWorld(daily[4],null); camB=-9; draw(W0); setBanner('');
-  $('panel').innerHTML=`<div class="label" style="text-align:center">Today's defense</div>
-    <div class="summary-total">${tot}<small>/500</small></div>
-    <div class="summary-rank">${rankFor(tot)}</div>
-    <div class="sumrows">${results.map((r,i)=>`<div class="sumrow"><span class="e">${r.emoji}</span><span>${i+1}. ${r.line}</span><span class="p">${r.score}</span></div>`).join('')}</div>
-    <button class="btn" id="shareBtn">SHARE</button>
-    <button class="btn ghost" id="practiceBtn">Keep playing: practice mode</button>
-    <div class="next" id="nextIn"></div>`;
-  $('shareBtn').onclick=share; $('practiceBtn').onclick=enterPractice;
-  tickCountdown();
-}
-function tickCountdown(){
-  const el=$('nextIn'); if(!el) return;
-  const now=new Date(); const etNow=new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'}));
-  const ms=(24*3600*1000)-((etNow.getHours()*3600+etNow.getMinutes()*60+etNow.getSeconds())*1000);
-  const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000);
-  el.textContent=`Next snaps in ${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-  setTimeout(tickCountdown,1000);
-}
-function share(){
-  const t=shareText();
-  if(navigator.share){ navigator.share({text:t}).catch(()=>copy(t)); } else copy(t);
-}
-function copy(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied to clipboard')).catch(()=>toast('Could not copy')); }
-function toast(m){ const el=$('toast'); el.textContent=m; el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),1600); }
-let savedDaily=null;
-function enterPractice(){ savedDaily=results; results=[]; mode='practice'; startSnap(); }
-function exitPractice(){ results=savedDaily||[]; mode='daily'; idx=results.length; showSummary(); }
-
-// input
-cv.addEventListener('pointerdown',e=>{
-  if(!W0||!running) return;
-  const rect=cv.getBoundingClientRect();
-  const x=(e.clientX-rect.left)/S, y=camB+VIEW_H-(e.clientY-rect.top)/S;
-  const you=W0.defs.find(d=>d.you);
-  let best=null,bd=2.6;
-  for(const r of W0.recs){ if(r.mode!=='route'&&r!==W0.carrier&&r.mode!=='run') continue; const dd=Math.hypot(r.x-x,r.y-y); if(dd<bd){bd=dd;best=r} }
-  if(W0.ball && Math.hypot(W0.ball.cp.x-x,W0.ball.cp.y-y)<2.2) best=null;
-  you.ctrl = best ? {type:'rec',r:best} : {type:'pt',x:clamp(x,0.5,W-0.5),y:Math.max(y,-2)};
-  e.preventDefault();
-});
-
-$('helpBtn').onclick=()=>$('help').classList.add('on');
-$('helpClose').onclick=()=>{ $('help').classList.remove('on'); try{localStorage.setItem('lockdown:seenHelp','1')}catch(e){} };
-window.addEventListener('resize',()=>{ resize(); if(W0) draw(W0); });
-
-// expose for testing
-window.LD={simulate,makeSnap,genDaily,PLAYS,COVS,FORMS,grade,hashStr};
-
-resize(); load();
-if(idx>=5) showSummary(); else startSnap();
-try{ if(!localStorage.getItem('lockdown:seenHelp')) $('help').classList.add('on'); }catch(e){}
-</script>
+<script src="engine.js"></script>
+<script src="audio.js"></script>
+<script src="render.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
